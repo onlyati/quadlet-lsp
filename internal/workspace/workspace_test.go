@@ -194,3 +194,9 @@ func TestLoader(t *testing.T) {
 
 	assert.Empty(t, loader.Load(filepath.Join(root, "missing"), 2, nil).Files())
 }
+
+func TestPathFromURI(t *testing.T) {
+	assert.Equal(t, "/q/web@.container", PathFromURI("file:///q/web%40.container"))
+	assert.Equal(t, "/q/foo%.container", PathFromURI("file:///q/foo%.container"), "invalid encoding")
+	assert.Equal(t, "/q/foo%40.container", PathFromURI("/q/foo%40.container"), "it is not an URI")
+}

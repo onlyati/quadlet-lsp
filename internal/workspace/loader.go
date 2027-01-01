@@ -3,6 +3,7 @@ package workspace
 import (
 	"io/fs"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -105,4 +106,17 @@ func isInside(root string, level int, path string) bool {
 	}
 	// Hidden directories are not read, see utils.QuadletWalkDir
 	return !strings.HasPrefix(relative, ".") || !strings.Contains(relative, string(filepath.Separator))
+}
+
+// PathFromURI converts the URI that is received from the editor to path. If it
+// is already a path, then it remains the same.
+func PathFromURI(uri string) string {
+	path, isURI := strings.CutPrefix(uri, "file://")
+	if isURI {
+		// Some editors encode special characters, like '@' to '%40'
+		if decoded, err := url.PathUnescape(path); err == nil {
+			path = decoded
+		}
+	}
+	return filepath.Clean(path)
 }
