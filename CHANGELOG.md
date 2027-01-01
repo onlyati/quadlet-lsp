@@ -1,5 +1,96 @@
 # Changelog of Quadlet-LSP
 
+## v0.9.0
+
+### Features
+
+- Add `Umask` property <https://github.com/onlyati/quadlet-lsp/pull/242>
+- Add missing `Condition*` and `Assert*` properties to `[Unit]` section
+  <https://github.com/onlyati/quadlet-lsp/pull/243>
+- Add `[Quadlet]` section with `DefaultDependencies` and `SetMountsDependency`
+  properties <https://github.com/onlyati/quadlet-lsp/pull/244>
+
+### Fixes
+
+- Fix index out of range panic during hover with Emacs
+  <https://github.com/onlyati/quadlet-lsp/pull/239>
+- `quadlet-lsp check` returns with non-zero exit code when it finds problems: 4
+  for findings, 8 for other failures
+  <https://github.com/onlyati/quadlet-lsp/pull/241>
+
+## v0.8.1
+
+### Fixes
+
+- Get the version number dynamically from build
+  <https://github.com/onlyati/quadlet-lsp/pull/231>
+
+## v0.8.0
+
+### Features
+
+- Handle `X-` lines and sections
+  <https://github.com/onlyati/quadlet-lsp/pull/225>
+- Add `ImageVolume` property and QSR027
+  <https://github.com/onlyati/quadlet-lsp/pull/226>
+- Add ServiceName property <https://github.com/onlyati/quadlet-lsp/pull/227>
+
+### Fixes
+
+- PublishPort can use port ranges
+  <https://github.com/onlyati/quadlet-lsp/pull/223>
+
+### Maintenance
+
+- Bump actions/setup-go from 6 to 7
+  <https://github.com/onlyati/quadlet-lsp/pull/216>
+- Bump actions/setup-python from 6 to 7
+  <https://github.com/onlyati/quadlet-lsp/pull/217>
+- Bump github.com/stretchr/testify from 1.11.1 to 1.12.1
+  <https://github.com/onlyati/quadlet-lsp/pull/224>
+
+### Repository
+
+- Remove Debian/Ubuntu repo from doc
+  <https://github.com/onlyati/quadlet-lsp/pull/213>
+- Add GitHub Actions workflow for document publishing
+  <https://github.com/onlyati/quadlet-lsp/pull/214>
+- Add publish_docs.yml workflow file
+  <https://github.com/onlyati/quadlet-lsp/pull/215>
+
+## v0.7.5
+
+### Fixes
+
+- Add ipv6 validation for QSR010A
+  <https://github.com/onlyati/quadlet-lsp/pull/209>
+
+## v0.7.4
+
+### Features
+
+- Add UID and GID properties <https://github.com/onlyati/quadlet-lsp/pull/200>
+- Implement semantic tokens <https://github.com/onlyati/quadlet-lsp/pull/194>
+
+### Maintenance
+
+- Bump github.com/fsnotify/fsnotify from 1.9.0 to 1.10.1
+  <https://github.com/onlyati/quadlet-lsp/pull/198>
+- upgrade modules <https://github.com/onlyati/quadlet-lsp/pull/207>
+
+### Repository
+
+- Watch github actions <https://github.com/onlyati/quadlet-lsp/pull/201>
+- Bump actions/checkout from 4 to 7 by
+  <https://github.com/onlyati/quadlet-lsp/pull/205>
+- Bump actions/setup-python from 5 to 6 by
+  <https://github.com/onlyati/quadlet-lsp/pull/204>
+- Bump goreleaser/goreleaser-action from 6 to 7
+  <https://github.com/onlyati/quadlet-lsp/pull/203>
+- Bump actions/setup-go from 5 to 6
+  bhttps://github.com/onlyati/quadlet-lsp/pull/202
+- Upgrade go version <https://github.com/onlyati/quadlet-lsp/pull/206>
+
 ## V0.7.3
 
 ### Features
@@ -8,7 +99,8 @@
   (<https://github.com/onlyati/quadlet-lsp/pull/185>)
 - [feature] Add new `AppArmor` keyword from Podman 5.8.0
   (<https://github.com/onlyati/quadlet-lsp/pull/186>)
-- [doc] Create a document site (<https://github.com/onlyati/quadlet-lsp/pull/187>)
+- [doc] Create a document site
+  (<https://github.com/onlyati/quadlet-lsp/pull/187>)
 
 ### Bugfixes
 

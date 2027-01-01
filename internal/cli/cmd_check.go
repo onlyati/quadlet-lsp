@@ -14,6 +14,10 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
+// ErrProblemsFound is returned when the check itself was successful, but it
+// found at least one problem that is more severe than information.
+var ErrProblemsFound = errors.New("problems found")
+
 // runCheckCLI Run syntax checks on specific directory from command line.
 // This funtion walk through the specified directory and perform all registers
 // syntax check. It respect disabled checks normally.
@@ -100,7 +104,7 @@ func runCheckCLI(args []string, commander utils.Commander) ([]string, error) {
 	}
 
 	if found {
-		return output, nil
+		return output, ErrProblemsFound
 	}
 	return output, nil
 }

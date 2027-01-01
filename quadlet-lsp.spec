@@ -1,6 +1,6 @@
 Name:           quadlet-lsp
-Version:        0.7.3
-Release:        0.7.3
+Version:        0.9.0
+Release:        0.9.0
 Summary:        Podman Quadlet Language Server
 
 License:        GPLv3
@@ -27,7 +27,7 @@ Following features are currently available:
 %autosetup -n %{name}-%{version}
 
 %build
-CGO_ENABLED=0 go build -mod=vendor -o %{name}
+CGO_ENABLED=0 go build -mod=vendor -ldflags "-X github.com/onlyati/quadlet-lsp/internal/data.ProgramVersion=%{version}" -o %{name}
 
 %install
 install -Dm0755 %{name} "%{buildroot}%{_bindir}/%{name}"
@@ -40,11 +40,17 @@ install -Dm0755 %{name} "%{buildroot}%{_bindir}/%{name}"
 %{_bindir}/%{name}
 
 %changelog
-* San Feb 23 2026 Attila Molnar <onlyati@pm.me>
-- Release v0.7.3 languager server
-* San Jan 18 2026 Attila Molnar <onlyati@pm.me>
-- Release v0.7.2 languager server
-* San Dec 08 2026 Attila Molnar <onlyati@pm.me>
+* Fri Jan 01 2026 Attila Molnar <onlyati@pm.me>
+- Release v0.9.0 language server
+* Thu Sep 17 2026 Attila Molnar <onlyati@pm.me>
+- Release v0.8.1 language server
+* Thu Aug 27 2026 Attila Molnar <onlyati@pm.me>
+- Release v0.8.0 language server
+* Sun Feb 23 2026 Attila Molnar <onlyati@pm.me>
+- Release v0.7.3 language server
+* Sun Jan 18 2026 Attila Molnar <onlyati@pm.me>
+- Release v0.7.2 language server
+* Sun Dec 08 2026 Attila Molnar <onlyati@pm.me>
 - Release v0.7.0 language server
 * Tue Nov 11 2025 Attila Molnar <onlyati@pm.me>
 - Release v0.6.0 language server

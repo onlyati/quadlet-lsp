@@ -69,6 +69,12 @@ func FormatDocument(q *parser.QuadletNode) string {
 	return sb.String()
 }
 
+// keepOriginalOrder tells that the lines of the section must not be sorted,
+// because we do not know the meaning of the properties.
+func keepOriginalOrder(sectionName string) bool {
+	return strings.HasPrefix(sectionName, "X-")
+}
+
 func reorderAssignments(q *parser.QuadletNode) {
 	for _, section := range q.Sections {
 		if section.Text == nil || len(section.Assignments) == 0 {
@@ -76,6 +82,9 @@ func reorderAssignments(q *parser.QuadletNode) {
 		}
 
 		sectionName := strings.Trim(*section.Text, "[]")
+		if keepOriginalOrder(sectionName) {
+			continue
+		}
 		props, hasProps := data.PropertiesMap[sectionName]
 
 		groupLookup := make(map[string]data.FormatGroup)

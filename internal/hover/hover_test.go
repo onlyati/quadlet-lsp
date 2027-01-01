@@ -40,3 +40,26 @@ AppArmor=foo
 		assert.Fail(t, "hoverValue content is not protocol.MarkupContent")
 	}
 }
+
+// TestHoverSystemdSpecifier tests that the specifier hover is reached from the
+// value, and a cursor beyond the end of the line does not cause panic.
+func TestHoverSystemdSpecifier(t *testing.T) {
+	line := "Label=home=%h"
+	p := parser.NewParserFromMemory("foo.container", "[Container]\n"+line+"\n")
+
+	hoverAt := func(position uint32) *protocol.Hover {
+		return HoverFunction(HoverInformation{
+			TokenInfo: p.Quadlet.FindToken(parser.NodePosition{
+				LineNumber: 1,
+				Position:   position,
+			}),
+			Line:              line,
+			CharacterPosition: position,
+		})
+	}
+
+	assert.NotNil(t, hoverAt(11), "expected specifier hover")
+	assert.Nil(t, hoverAt(8), "unexpected hover")
+	assert.Nil(t, hoverAt(uint32(len(line))), "unexpected hover at the end of line")
+	assert.Nil(t, hoverAt(100), "unexpected hover beyond the line")
+}

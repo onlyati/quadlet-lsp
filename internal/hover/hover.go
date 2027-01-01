@@ -12,9 +12,11 @@ import (
 )
 
 type HoverInformation struct {
-	RootDir   string
-	TokenInfo parser.FindTokenOutput
-	Level     int
+	RootDir           string
+	TokenInfo         parser.FindTokenOutput
+	Level             int
+	Line              string            // The line where the cursor is
+	CharacterPosition protocol.UInteger // Cursor position within the line
 }
 
 func HoverFunction(info HoverInformation) *protocol.Hover {
@@ -22,6 +24,10 @@ func HoverFunction(info HoverInformation) *protocol.Hover {
 	case *parser.AssignNode:
 		return handlePropertyHover(info)
 	case *parser.ValueNode:
+		// Check if cursor on systemd specifier
+		if hoverValue := handleSystemSpecifier(info); hoverValue != nil {
+			return hoverValue
+		}
 		return handleValueHover(info)
 	}
 	return nil

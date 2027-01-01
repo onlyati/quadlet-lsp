@@ -205,3 +205,17 @@ HealthTimeout=15s
 		require.Equalf(t, c, rune(source[i]), "unexpected text at formatting at %d, %c %c", i, c, rune(source[i]))
 	}
 }
+
+// Test_FormatKeepOrder tests that lines are not sorted in sections where the
+// order can matter.
+func Test_FormatKeepOrder(t *testing.T) {
+	source := `[Container]
+Image=foo
+
+[X-Backup]
+When=0 1 * * *
+Target=foo
+`
+	parser := parser.NewParserFromMemory("foo.container", source)
+	require.Equal(t, source, FormatDocument(parser.Quadlet))
+}

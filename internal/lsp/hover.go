@@ -1,6 +1,8 @@
 package lsp
 
 import (
+	"strings"
+
 	"github.com/onlyati/quadlet-lsp/internal/hover"
 	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	"github.com/tliron/glsp"
@@ -25,14 +27,22 @@ func textHover(context *glsp.Context, params *protocol.HoverParams) (*protocol.H
 		return nil, nil
 	}
 
+	line := ""
+	lines := strings.Split(strings.ReplaceAll(docs.Read(uri), "\r\n", "\n"), "\n")
+	if int(params.Position.Line) < len(lines) {
+		line = lines[params.Position.Line]
+	}
+
 	config.Mu.RLock()
 	rootDir := config.WorkspaceRoot
 	level := config.Project.DirLevel
 	config.Mu.RUnlock()
 
 	return hover.HoverFunction(hover.HoverInformation{
-		RootDir:   rootDir,
-		Level:     *level,
-		TokenInfo: tokenInfo,
+		RootDir:           rootDir,
+		Level:             *level,
+		TokenInfo:         tokenInfo,
+		Line:              line,
+		CharacterPosition: params.Position.Character,
 	}), nil
 }
