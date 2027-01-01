@@ -27,15 +27,15 @@
           pkgs = nixpkgsFor.${system};
         in
         {
-          default = pkgs.buildGo126Module rec {
+          default = pkgs.buildGo127Module rec {
             pname = "quadlet-lsp";
-            version = "0.8.1";
+            version = "0.9.0";
 
             src = pkgs.fetchFromGitHub {
               owner = "onlyati";
               repo = "quadlet-lsp";
               rev = "v${version}";
-              hash = "sha256-+C5igLRjA/syVu4oZWQE35XhSjFkh0MonQdKxyVnvO8=";
+              hash = "sha256-FfSm6hb5E31wgk9zvgIPQ+TLvQEiHxDWtybOV2BleW8=";
             };
 
             vendorHash = null;
