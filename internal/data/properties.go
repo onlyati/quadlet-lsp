@@ -3356,5 +3356,32 @@ $0
 				MinVersion: utils.BuildPodmanVersion(5, 7, 0),
 			},
 		},
+		"Quadlet": {
+			{
+				Label: "DefaultDependencies",
+				Hover: []string{
+					"Add Quadlet’s default network dependencies to the unit (default is `true`).",
+					"",
+					"When set to false, Quadlet will not add a dependency (After=, Wants=) to `network-online.target`/`podman-user-wait-network-online.service` to the generated unit.",
+					"",
+					"Note, this option is set in the `[Quadlet]` section. The systemd `[Unit]` section has an option with the same name but a different meaning.",
+				},
+				Parameters: []string{"true", "false"},
+			},
+			{
+				Label: "SetMountsDependency",
+				Hover: []string{
+					"Configure the systemd mount dependency generated for mount source paths. This option applies to all mount source paths in the Quadlet file.",
+					"",
+					"Valid values are:",
+					"- `Requires` (default): add `RequiresMountsFor=`. The service is stopped if the mount becomes inactive.",
+					"- `Wants` (systemd 256 or later): add `WantsMountsFor=`. The mount is started when the service starts, but the service is not stopped if the mount becomes inactive.",
+					"- `None`: do not add a mount dependency.",
+					"",
+					"This setting does not change Quadlet’s dependency on its container storage directory.",
+				},
+				Parameters: []string{"Requires", "Wants", "None"},
+			},
+		},
 	}
 )
