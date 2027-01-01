@@ -4,8 +4,8 @@ import (
 	"path"
 	"testing"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/testutils"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	"github.com/stretchr/testify/assert"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
@@ -19,8 +19,8 @@ Network=foo.network
 `
 	testutils.CreateTempFile(t, tmpDir, "foo.container", content)
 	testutils.CreateTempFile(t, tmpDir, "foo.network", "[Network]\nDNS=1.1.1.1")
-	p := parser.NewParser(path.Join(tmpDir, "foo.container"))
-	tokenInfo := p.Quadlet.FindToken(parser.NodePosition{
+	p := systemd.NewParser(path.Join(tmpDir, "foo.container"))
+	tokenInfo := p.File.FindToken(systemd.NodePosition{
 		LineNumber: 1,
 		Position:   9,
 	})
@@ -51,8 +51,8 @@ func TestValueNetworkPeekMissingFile(t *testing.T) {
 Network=foo.network
 `
 	testutils.CreateTempFile(t, tmpDir, "foo.container", content)
-	p := parser.NewParser(path.Join(tmpDir, "foo.container"))
-	tokenInfo := p.Quadlet.FindToken(parser.NodePosition{
+	p := systemd.NewParser(path.Join(tmpDir, "foo.container"))
+	tokenInfo := p.File.FindToken(systemd.NodePosition{
 		LineNumber: 1,
 		Position:   9,
 	})
@@ -76,8 +76,8 @@ Network=foo@hello.network
 `
 	testutils.CreateTempFile(t, tmpDir, "foo.container", content)
 	testutils.CreateTempFile(t, tmpDir, "foo@.network", "[Network]\nDNS=1.1.1.1")
-	p := parser.NewParser(path.Join(tmpDir, "foo.container"))
-	tokenInfo := p.Quadlet.FindToken(parser.NodePosition{
+	p := systemd.NewParser(path.Join(tmpDir, "foo.container"))
+	tokenInfo := p.File.FindToken(systemd.NodePosition{
 		LineNumber: 1,
 		Position:   9,
 	})

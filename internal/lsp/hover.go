@@ -3,8 +3,8 @@ package lsp
 import (
 	"strings"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/hover"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
@@ -17,7 +17,7 @@ func textHover(context *glsp.Context, params *protocol.HoverParams) (*protocol.H
 	uri := string(params.TextDocument.URI)
 	quadlet := docs.ReadQuadlet(uri)
 	tokenInfo := quadlet.FindToken(
-		parser.NodePosition{
+		systemd.NodePosition{
 			LineNumber: params.Position.Line,
 			Position:   params.Position.Character,
 		},

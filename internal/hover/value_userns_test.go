@@ -4,8 +4,8 @@ import (
 	"path"
 	"testing"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/testutils"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	"github.com/stretchr/testify/assert"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
@@ -17,8 +17,8 @@ func TestValueUserNS(t *testing.T) {
 UserNS=keep-id:uid=101,gid=101
 `
 	testutils.CreateTempFile(t, tmpDir, "foo.container", content)
-	p := parser.NewParser(path.Join(tmpDir, "foo.container"))
-	tokenInfo := p.Quadlet.FindToken(parser.NodePosition{
+	p := systemd.NewParser(path.Join(tmpDir, "foo.container"))
+	tokenInfo := p.File.FindToken(systemd.NodePosition{
 		LineNumber: 1,
 		Position:   9,
 	})
@@ -28,8 +28,8 @@ UserNS=keep-id:uid=101,gid=101
 		Level:     2,
 		TokenInfo: tokenInfo,
 	}
-	expectedStartPos := tokenInfo.CurrentNode.(*parser.ValueNode).StartPos
-	expectedEndPos := tokenInfo.CurrentNode.(*parser.ValueNode).EndPos
+	expectedStartPos := tokenInfo.CurrentNode.(*systemd.ValueNode).StartPos
+	expectedEndPos := tokenInfo.CurrentNode.(*systemd.ValueNode).EndPos
 
 	hoverValue := HoverFunction(info)
 

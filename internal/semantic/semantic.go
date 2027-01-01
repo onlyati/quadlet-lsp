@@ -5,7 +5,7 @@ package semantic
 import (
 	"strings"
 
-	quadlet_lexer "github.com/onlyati/quadlet-lsp/pkg/quadlet/lexer"
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
@@ -35,7 +35,7 @@ type semanticToken struct {
 	text      string
 }
 
-func CalculateSemanticTokens(lexerTokens []quadlet_lexer.Token) (*protocol.SemanticTokens, error) {
+func CalculateSemanticTokens(lexerTokens []systemd.Token) (*protocol.SemanticTokens, error) {
 	converter := tokenConverter{
 		lexerTokens:    lexerTokens,
 		index:          -1,
@@ -75,12 +75,12 @@ func CalculateSemanticTokens(lexerTokens []quadlet_lexer.Token) (*protocol.Seman
 }
 
 type tokenConverter struct {
-	lexerTokens    []quadlet_lexer.Token
+	lexerTokens    []systemd.Token
 	index          int
 	semanticTokens []semanticToken
 }
 
-var specialParsers = map[string]func(*tokenConverter, *quadlet_lexer.Token) []semanticToken{
+var specialParsers = map[string]func(*tokenConverter, *systemd.Token) []semanticToken{
 	"Network":     (*tokenConverter).readNetworkValue,
 	"Image":       (*tokenConverter).readImageValue,
 	"Pod":         (*tokenConverter).readPodValue,
@@ -91,7 +91,7 @@ var specialParsers = map[string]func(*tokenConverter, *quadlet_lexer.Token) []se
 	"Secret":      (*tokenConverter).readSecretValue,
 }
 
-func (t *tokenConverter) readToken() *quadlet_lexer.Token {
+func (t *tokenConverter) readToken() *systemd.Token {
 	t.index++
 	if t.index == len(t.lexerTokens)-1 {
 		return nil
@@ -106,7 +106,7 @@ func (t *tokenConverter) parseQuadlet() {
 
 	for token != nil {
 		switch token.Type {
-		case quadlet_lexer.TokenTypeComment:
+		case systemd.TokenTypeComment:
 			comment := semanticToken{
 				line:      token.StartPos.LineNumber,
 				charPos:   token.StartPos.Position,
@@ -115,7 +115,7 @@ func (t *tokenConverter) parseQuadlet() {
 				text:      token.Text,
 			}
 			t.semanticTokens = append(t.semanticTokens, comment)
-		case quadlet_lexer.TokenTypeSection:
+		case systemd.TokenTypeSection:
 			section := semanticToken{
 				line:      token.StartPos.LineNumber,
 				charPos:   token.StartPos.Position,
@@ -124,7 +124,7 @@ func (t *tokenConverter) parseQuadlet() {
 				text:      token.Text,
 			}
 			t.semanticTokens = append(t.semanticTokens, section)
-		case quadlet_lexer.TokenTypeKeyword:
+		case systemd.TokenTypeKeyword:
 			keyword := semanticToken{
 				line:      token.StartPos.LineNumber,
 				charPos:   token.StartPos.Position,
@@ -134,7 +134,7 @@ func (t *tokenConverter) parseQuadlet() {
 			}
 			t.semanticTokens = append(t.semanticTokens, keyword)
 			lastKeyword = token.Text
-		case quadlet_lexer.TokenTypeValue:
+		case systemd.TokenTypeValue:
 			if fn, ok := specialParsers[lastKeyword]; ok {
 				valueTokens := fn(t, token)
 				t.semanticTokens = append(t.semanticTokens, valueTokens...)
@@ -148,7 +148,7 @@ func (t *tokenConverter) parseQuadlet() {
 				}
 				t.semanticTokens = append(t.semanticTokens, value)
 			}
-		case quadlet_lexer.TokenTypeAssign, quadlet_lexer.TokenTypeContSign:
+		case systemd.TokenTypeAssign, systemd.TokenTypeContSign:
 			op := semanticToken{
 				line:      token.StartPos.LineNumber,
 				charPos:   token.StartPos.Position,
@@ -164,7 +164,7 @@ func (t *tokenConverter) parseQuadlet() {
 }
 
 // readNetworkValue is part of semantic token parsing for Network keyword.
-func (t *tokenConverter) readNetworkValue(token *quadlet_lexer.Token) []semanticToken {
+func (t *tokenConverter) readNetworkValue(token *systemd.Token) []semanticToken {
 	tokenType := protocol.SemanticTokenTypeString
 	if strings.HasSuffix(token.Text, ".network") {
 		tokenType = protocol.SemanticTokenTypeParameter
@@ -180,7 +180,7 @@ func (t *tokenConverter) readNetworkValue(token *quadlet_lexer.Token) []semantic
 }
 
 // readPodValue is part of semantic token parsing for Pod keyword.
-func (t *tokenConverter) readPodValue(token *quadlet_lexer.Token) []semanticToken {
+func (t *tokenConverter) readPodValue(token *systemd.Token) []semanticToken {
 	tokenType := protocol.SemanticTokenTypeString
 	if strings.HasSuffix(token.Text, ".pod") {
 		tokenType = protocol.SemanticTokenTypeParameter
@@ -196,7 +196,7 @@ func (t *tokenConverter) readPodValue(token *quadlet_lexer.Token) []semanticToke
 }
 
 // readImageValue is part of semantic token parsing for Image keyword.
-func (t *tokenConverter) readImageValue(token *quadlet_lexer.Token) []semanticToken {
+func (t *tokenConverter) readImageValue(token *systemd.Token) []semanticToken {
 	if strings.HasSuffix(token.Text, ".image") || strings.HasSuffix(token.Text, ".build") {
 		return []semanticToken{{
 			line:      token.StartPos.LineNumber,
@@ -304,7 +304,7 @@ func (t *tokenConverter) readImageValue(token *quadlet_lexer.Token) []semanticTo
 }
 
 // readSecretValue is part of semantic token parsing for Secret keyword.
-func (t *tokenConverter) readSecretValue(token *quadlet_lexer.Token) []semanticToken {
+func (t *tokenConverter) readSecretValue(token *systemd.Token) []semanticToken {
 	tokens := []semanticToken{}
 
 	lastPos := token.StartPos.Position
@@ -366,7 +366,7 @@ func (t *tokenConverter) readSecretValue(token *quadlet_lexer.Token) []semanticT
 }
 
 // readVolumeValue is part of semantic token parsing for Volume keyword.
-func (t *tokenConverter) readVolumeValue(token *quadlet_lexer.Token) []semanticToken {
+func (t *tokenConverter) readVolumeValue(token *systemd.Token) []semanticToken {
 	tokens := []semanticToken{}
 
 	lastPos := token.StartPos.Position
@@ -452,7 +452,7 @@ func (t *tokenConverter) readVolumeValue(token *quadlet_lexer.Token) []semanticT
 }
 
 // readLabelValue is part of semantic token parsing for Label keyword.
-func (t *tokenConverter) readLabelValue(token *quadlet_lexer.Token) []semanticToken {
+func (t *tokenConverter) readLabelValue(token *systemd.Token) []semanticToken {
 	tokens := []semanticToken{}
 
 	lastPos := token.StartPos.Position

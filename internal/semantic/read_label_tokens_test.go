@@ -3,8 +3,8 @@ package semantic
 import (
 	"testing"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/utils"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -51,7 +51,7 @@ func Test_parseQuadletLabel(t *testing.T) {
 		},
 	}
 
-	parser := parser.NewParserFromMemory("foo.container", input)
+	parser := systemd.NewParserFromMemory("foo.container", input)
 	tc := tokenConverter{
 		lexerTokens:    parser.LexerTokens,
 		index:          -1,
@@ -115,7 +115,7 @@ Label= \
 		},
 	}
 
-	parser := parser.NewParserFromMemory("foo.container", input)
+	parser := systemd.NewParserFromMemory("foo.container", input)
 	tc := tokenConverter{
 		lexerTokens:    parser.LexerTokens,
 		index:          -1,
@@ -184,7 +184,7 @@ func Test_parseQuadletLabelWithAposhtrophes(t *testing.T) {
 		},
 	}
 
-	parser := parser.NewParserFromMemory("foo.container", input)
+	parser := systemd.NewParserFromMemory("foo.container", input)
 	tc := tokenConverter{
 		lexerTokens:    parser.LexerTokens,
 		index:          -1,
@@ -239,7 +239,7 @@ func Test_parseQuadletLabelMultiValue(t *testing.T) {
 		},
 	}
 
-	parser := parser.NewParserFromMemory("foo.container", input)
+	parser := systemd.NewParserFromMemory("foo.container", input)
 	tc := tokenConverter{
 		lexerTokens:    parser.LexerTokens,
 		index:          -1,

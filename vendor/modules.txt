@@ -1,3 +1,6 @@
+# code.thinkaboutit.tech/pandora/systemd-file.gopack v0.1.5
+## explicit; go 1.26.0
+code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd
 # github.com/aymanbagabas/go-osc52/v2 v2.0.1
 ## explicit; go 1.16
 github.com/aymanbagabas/go-osc52/v2

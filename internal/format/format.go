@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/data"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 )
 
 // Define the preferred order of categories
@@ -23,7 +23,7 @@ var categoryPriority = map[data.FormatGroup]int{
 	data.FormatGroupOther:       8,
 }
 
-func FormatDocument(q *parser.QuadletNode) string {
+func FormatDocument(q *systemd.FileNode) string {
 	reorderAssignments(q)
 
 	var sb strings.Builder
@@ -66,16 +66,29 @@ func FormatDocument(q *parser.QuadletNode) string {
 		}
 	}
 
+	// Comments after the last statement does not belong to any section
+	if len(q.Trailing) > 0 {
+		sb.WriteRune('\n')
+		for _, doc := range q.Trailing {
+			sb.WriteString(doc.String())
+		}
+	}
+
 	return sb.String()
 }
 
-// keepOriginalOrder tells that the lines of the section must not be sorted,
-// because we do not know the meaning of the properties.
+// keepOriginalOrder tells that the lines of the section must not be sorted. In
+// the systemd sections the order can matter, for example multiple ExecStartPre,
+// and we do not know the meaning of the properties in the 'X-' sections.
 func keepOriginalOrder(sectionName string) bool {
+	switch sectionName {
+	case "Unit", "Service", "Install":
+		return true
+	}
 	return strings.HasPrefix(sectionName, "X-")
 }
 
-func reorderAssignments(q *parser.QuadletNode) {
+func reorderAssignments(q *systemd.FileNode) {
 	for _, section := range q.Sections {
 		if section.Text == nil || len(section.Assignments) == 0 {
 			continue

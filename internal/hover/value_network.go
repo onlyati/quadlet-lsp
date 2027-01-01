@@ -4,15 +4,15 @@ import (
 	"os"
 	"strings"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/utils"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 // handleValuePod is looking for the the pod file and display its content on
 // hover output.
 func handleValueNetwork(info HoverInformation) *protocol.Hover {
-	value, ok := info.TokenInfo.CurrentNode.(*parser.ValueNode)
+	value, ok := info.TokenInfo.CurrentNode.(*systemd.ValueNode)
 	if !ok {
 		return nil
 	}

@@ -5,8 +5,8 @@ package completion
 import (
 	"log"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/utils"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
@@ -24,16 +24,16 @@ type Completion struct {
 	uri       string
 	commander utils.Commander
 	config    *utils.QuadletConfig
-	quadlet   *parser.QuadletNode
-	tokenInfo parser.FindTokenOutput
+	quadlet   *systemd.FileNode
+	tokenInfo systemd.FindTokenOutput
 }
 
 func NewCompletion(
 	document []string,
 	uri string,
 	currentLine, charPos protocol.UInteger,
-	quadlet *parser.QuadletNode,
-	tokenInfo parser.FindTokenOutput,
+	quadlet *systemd.FileNode,
+	tokenInfo systemd.FindTokenOutput,
 ) Completion {
 	return Completion{
 		text:      document,
@@ -58,12 +58,12 @@ func (s Completion) RunCompletion(config *utils.QuadletConfig) []protocol.Comple
 	}
 
 	// Ignore comment
-	if _, ok := s.tokenInfo.CurrentNode.(*parser.CommentNode); ok {
+	if _, ok := s.tokenInfo.CurrentNode.(*systemd.CommentNode); ok {
 		return nil
 	}
 
 	// User start to type '[something]'
-	if _, ok := s.tokenInfo.CurrentNode.(*parser.SectionNode); ok {
+	if _, ok := s.tokenInfo.CurrentNode.(*systemd.SectionNode); ok {
 		return listSections()
 	}
 
@@ -74,7 +74,7 @@ func (s Completion) RunCompletion(config *utils.QuadletConfig) []protocol.Comple
 
 	// First parent is a section, user probably type a property
 	if len(s.tokenInfo.ParentNodes) == 1 {
-		if _, ok := s.tokenInfo.ParentNodes[0].(*parser.SectionNode); ok {
+		if _, ok := s.tokenInfo.ParentNodes[0].(*systemd.SectionNode); ok {
 			return listNewProperties(s)
 		}
 	}

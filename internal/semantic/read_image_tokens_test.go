@@ -3,8 +3,8 @@ package semantic
 import (
 	"testing"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/utils"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -115,7 +115,7 @@ Foo=bar`
 		},
 	}
 
-	parser := parser.NewParserFromMemory("foo.container", input)
+	parser := systemd.NewParserFromMemory("foo.container", input)
 	tc := tokenConverter{
 		lexerTokens:    parser.LexerTokens,
 		index:          -1,
@@ -198,7 +198,7 @@ func Test_conversionQuadletImageValueWithoutHash(t *testing.T) {
 		},
 	}
 
-	parser := parser.NewParserFromMemory("foo.container", input)
+	parser := systemd.NewParserFromMemory("foo.container", input)
 	tc := tokenConverter{
 		lexerTokens:    parser.LexerTokens,
 		index:          -1,
@@ -304,7 +304,7 @@ Image= \
 		},
 	}
 
-	parser := parser.NewParserFromMemory("foo.container", input)
+	parser := systemd.NewParserFromMemory("foo.container", input)
 	tc := tokenConverter{
 		lexerTokens:    parser.LexerTokens,
 		index:          -1,
@@ -320,7 +320,7 @@ Image= \
 
 func Test_conversionQuadletImageFile(t *testing.T) {
 	input := `Image=foo.image`
-	parser := parser.NewParserFromMemory("foo.container", input)
+	parser := systemd.NewParserFromMemory("foo.container", input)
 
 	expected := []semanticToken{
 		{
@@ -363,7 +363,7 @@ func Test_conversionQuadletImageFileMultiline(t *testing.T) {
 	input := `
 Image=\
 	foo.image`
-	parser := parser.NewParserFromMemory("foo.container", input)
+	parser := systemd.NewParserFromMemory("foo.container", input)
 
 	expected := []semanticToken{
 		{

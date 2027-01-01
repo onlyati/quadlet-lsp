@@ -1,17 +1,15 @@
-// Package lexer is a module to hold logic for Quadlet file tokenization.
-package lexer
+// Package systemd is a systemd unit file parser.
+package systemd
 
 import (
 	"strings"
 	"unicode/utf8"
-
-	"github.com/onlyati/quadlet-lsp/internal/utils"
 )
 
 type TokenType string
 
 const (
-	TokenTypeComment  = "comment"   // For example: '# This is a comment'
+	TokenTypeComment  = "comment"   // For example: '# This is a comment' or '; This is a comment'
 	TokenTypeSection  = "section"   // For example: '[Unit]'
 	TokenTypeKeyword  = "keyword"   // Text before '='
 	TokenTypeValue    = "value"     // Text after '='
@@ -23,6 +21,21 @@ const (
 type TokenPosition struct {
 	LineNumber uint32
 	Position   uint32
+}
+
+// inRange reports whether the position is between start and end, both
+// inclusive.
+func (p TokenPosition) inRange(start, end TokenPosition) bool {
+	if p.LineNumber < start.LineNumber || p.LineNumber > end.LineNumber {
+		return false
+	}
+	if p.LineNumber == start.LineNumber && p.Position < start.Position {
+		return false
+	}
+	if p.LineNumber == end.LineNumber && p.Position > end.Position {
+		return false
+	}
+	return true
 }
 
 type Token struct {
@@ -60,6 +73,14 @@ type Lexer struct {
 	lineStartPosition uint32  // Which 'Position' this line started
 	character         rune    // Actual character
 	Tokens            []Token // The processed tokens from the 'Input', this is the result
+
+	// folding is true while the line right after a cont_sign ('\') is still
+	// expected to be read as continued value content. It lives on the lexer
+	// (not as a local in readKeyValuePair) because readKeyValuePair is
+	// re-entered once per keyword: without this, a cont_sign left as the
+	// last emitted token by a blank folded line would still look like an
+	// active continuation to the *next*, unrelated keyword and swallow it.
+	folding bool
 }
 
 func NewLexer(input string) *Lexer {
@@ -131,10 +152,31 @@ func (l *Lexer) skipWhitespace() {
 	}
 }
 
+// isContSign reports whether the current character is a continuation sign,
+// i.e. a '\\' followed only by inline whitespace until the end of the line.
+// A '\\' anywhere else is part of the text.
+func (l *Lexer) isContSign() bool {
+	if l.character != '\\' {
+		return false
+	}
+	for _, r := range l.Input[l.readPosition:] {
+		switch r {
+		case ' ', '\t', '\r':
+			continue
+		case '\n':
+			return true
+		default:
+			return false
+		}
+	}
+	return true // EOF
+}
+
 type readUntilParm struct {
 	delimiters map[rune]any // What character until we want to read. Default is EOF
 	tokenType  TokenType    // The result token's type
 	readLast   bool         // Read the character after delimiter is found
+	contSign   bool         // Stop also at a continuation sign
 }
 
 // readUntil is a regular reader to read until specified delimiters. This is
@@ -142,12 +184,12 @@ type readUntilParm struct {
 func (l *Lexer) readUntil(parms readUntilParm) Token {
 	startByte := l.position
 	startLine := l.lineNumber
-	startInlinePos := utils.Utf16Len(l.Input[l.lineStartPosition:l.position])
+	startInlinePos := Utf16Len(l.Input[l.lineStartPosition:l.position])
 
 	parms.delimiters[0] = nil // Add end of line by default for safety reasons
 	for {
 		_, found := parms.delimiters[l.character]
-		if found {
+		if found || (parms.contSign && l.isContSign()) {
 			break
 		}
 		if l.character == '\n' {
@@ -161,16 +203,20 @@ func (l *Lexer) readUntil(parms readUntilParm) Token {
 		l.readRune()
 	}
 
-	endLine := l.lineNumber
-	endInlinePos := utils.Utf16Len(l.Input[l.lineStartPosition:l.position])
+	// Trailing whitespace (including the '\r' of CRLF line endings) is not
+	// part of the token, so its range covers only the meaningful text.
+	endByte := startByte + uint32(len(strings.TrimRight(l.Input[startByte:l.position], " \t\r")))
 
-	text := l.Input[startByte:l.position]
+	endLine := l.lineNumber
+	endInlinePos := Utf16Len(l.Input[l.lineStartPosition:endByte])
+
+	text := l.Input[startByte:endByte]
 
 	return NewToken(
 		startLine, startInlinePos,
 		endLine, endInlinePos,
 		startByte,
-		utils.Utf16Len(text),
+		Utf16Len(text),
 		parms.tokenType,
 		text,
 	)
@@ -179,12 +225,12 @@ func (l *Lexer) readUntil(parms readUntilParm) Token {
 func (l *Lexer) readOneRune(tokenType TokenType) Token {
 	startByte := l.position
 	startLine := l.lineNumber
-	startInlinePos := utils.Utf16Len(l.Input[l.lineStartPosition:l.position])
+	startInlinePos := Utf16Len(l.Input[l.lineStartPosition:l.position])
 
 	l.readRune()
 
 	endLine := l.lineNumber
-	endInlinePos := utils.Utf16Len(l.Input[l.lineStartPosition:l.position])
+	endInlinePos := Utf16Len(l.Input[l.lineStartPosition:l.position])
 
 	text := l.Input[startByte:l.position]
 
@@ -192,13 +238,19 @@ func (l *Lexer) readOneRune(tokenType TokenType) Token {
 		startLine, startInlinePos,
 		endLine, endInlinePos,
 		startByte,
-		utils.Utf16Len(text),
+		Utf16Len(text),
 		tokenType,
 		text,
 	)
 }
 
 func (l *Lexer) readKeyValuePair() {
+	// enteredFoldLine tracks, within a single cont_sign's fold window,
+	// whether we've already crossed the newline that moves from the
+	// cont_sign's own line onto the line it folds in. A second newline
+	// after that (i.e. the folded line was blank) means the continuation
+	// contributed nothing and must end here.
+	enteredFoldLine := false
 	for {
 		lastToken := l.LastToken()
 		l.skipInlineWhitespace()
@@ -206,47 +258,63 @@ func (l *Lexer) readKeyValuePair() {
 		switch l.character {
 		case '\n':
 			l.handleNewLine()
-			if lastToken != nil {
-				if lastToken.Type == TokenTypeEOF {
-					return
-				}
-				if lastToken.Type != TokenTypeContSign {
-					return
-				}
+			if lastToken != nil && lastToken.Type == TokenTypeEOF {
+				return
 			}
-		case 0, '#':
+			if !l.folding {
+				return
+			}
+			if enteredFoldLine {
+				l.folding = false
+				return
+			}
+			enteredFoldLine = true
+		case 0, '#', ';':
 			return
 		case '\\':
+			if !l.isContSign() {
+				l.readValueOrKeyword()
+				continue
+			}
 			l.Tokens = append(l.Tokens, l.readOneRune(TokenTypeContSign))
+			l.folding = true
+			enteredFoldLine = false
 		case '=':
 			l.Tokens = append(l.Tokens, l.readOneRune(TokenTypeAssign))
 			valueToken := l.readUntil(readUntilParm{
-				delimiters: map[rune]any{'\n': nil, '\\': nil},
+				delimiters: map[rune]any{'\n': nil},
 				tokenType:  TokenTypeValue,
 				readLast:   false,
+				contSign:   true,
 			})
 			if strings.TrimSpace(valueToken.Text) != "" {
 				l.Tokens = append(l.Tokens, valueToken)
 			}
 		default:
-			// If the last token was a continue sign, then read value, else keyword
-			if lastToken != nil {
-				if l.LastToken().Type == TokenTypeContSign {
-					l.Tokens = append(l.Tokens, l.readUntil(readUntilParm{
-						delimiters: map[rune]any{'\n': nil, '\\': nil},
-						tokenType:  TokenTypeValue,
-						readLast:   false,
-					}))
-					continue
-				}
-			}
-			l.Tokens = append(l.Tokens, l.readUntil(readUntilParm{
-				delimiters: map[rune]any{'=': nil, '\\': nil, '\n': nil},
-				tokenType:  TokenTypeKeyword,
-				readLast:   false,
-			}))
+			l.readValueOrKeyword()
 		}
 	}
+}
+
+// readValueOrKeyword reads a value if we are inside a continuation fold,
+// else a keyword.
+func (l *Lexer) readValueOrKeyword() {
+	if l.folding {
+		l.Tokens = append(l.Tokens, l.readUntil(readUntilParm{
+			delimiters: map[rune]any{'\n': nil},
+			tokenType:  TokenTypeValue,
+			readLast:   false,
+			contSign:   true,
+		}))
+		l.folding = false
+		return
+	}
+	l.Tokens = append(l.Tokens, l.readUntil(readUntilParm{
+		delimiters: map[rune]any{'=': nil, '\n': nil},
+		tokenType:  TokenTypeKeyword,
+		readLast:   false,
+		contSign:   true,
+	}))
 }
 
 func (l *Lexer) nextToken() {
@@ -254,7 +322,7 @@ func (l *Lexer) nextToken() {
 		l.skipWhitespace()
 
 		switch l.character {
-		case '#':
+		case '#', ';':
 			l.Tokens = append(l.Tokens, l.readUntil(readUntilParm{
 				delimiters: map[rune]any{'\n': nil},
 				tokenType:  TokenTypeComment,
@@ -279,16 +347,10 @@ func (l *Lexer) nextToken() {
 			))
 			return
 		default:
-			if utils.IsLetter(l.character) {
-				// Here we looking for key-value pairs like 'Pod=foo.pod'
-				// The keyword itself must start with a normal UTF8 character
-				l.readKeyValuePair()
-			} else {
-				// This is something unkown, just iterate it over. Normally this
-				// branch should not hit, but it is safe to be here to avoid
-				// inifinite loops.
-				l.readRune()
-			}
+			// Here we looking for key-value pairs like 'Pod=foo.pod'. Anything
+			// else on the line is read as keyword too, so the parser can
+			// report it instead of silently dropping the line.
+			l.readKeyValuePair()
 		}
 	}
 }

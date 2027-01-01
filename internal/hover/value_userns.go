@@ -3,12 +3,12 @@ package hover
 import (
 	"strings"
 
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 func handleValueUserNS(info HoverInformation) *protocol.Hover {
-	value, ok := info.TokenInfo.CurrentNode.(*parser.ValueNode)
+	value, ok := info.TokenInfo.CurrentNode.(*systemd.ValueNode)
 	if !ok {
 		return nil
 	}

@@ -5,21 +5,20 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/lexer"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 )
 
 type Documents struct {
 	mu         sync.RWMutex
 	files      map[string]string
-	parsers    map[string]parser.Parser
+	parsers    map[string]systemd.Parser
 	ParseMutex sync.Mutex
 }
 
 func NewDocuments() Documents {
 	return Documents{
 		files:   make(map[string]string),
-		parsers: make(map[string]parser.Parser),
+		parsers: make(map[string]systemd.Parser),
 	}
 }
 
@@ -54,7 +53,7 @@ func (d *Documents) Parse(uri string) {
 		return
 	}
 
-	d.parsers[uri] = parser.NewParserFromMemory(uri, text)
+	d.parsers[uri] = systemd.NewParserFromMemory(uri, text)
 }
 
 func (d *Documents) Delete(uri string) {
@@ -74,16 +73,16 @@ func (d *Documents) Read(uri string) string {
 	return text
 }
 
-func (d *Documents) ReadQuadlet(uri string) parser.QuadletNode {
+func (d *Documents) ReadQuadlet(uri string) systemd.FileNode {
 	d.mu.RLock()
 	uri = strings.TrimPrefix(uri, "file://")
-	text := d.parsers[uri].Quadlet
+	text := d.parsers[uri].File
 	d.mu.RUnlock()
 
 	return *text
 }
 
-func (d *Documents) ReadParser(uri string) parser.Parser {
+func (d *Documents) ReadParser(uri string) systemd.Parser {
 	d.mu.RLock()
 	uri = strings.TrimPrefix(uri, "file://")
 	text := d.parsers[uri]
@@ -92,7 +91,7 @@ func (d *Documents) ReadParser(uri string) parser.Parser {
 	return text
 }
 
-func (d *Documents) ReadLexerTokens(uri string) []lexer.Token {
+func (d *Documents) ReadLexerTokens(uri string) []systemd.Token {
 	d.mu.RLock()
 	uri = strings.TrimPrefix(uri, "file://")
 	text := d.parsers[uri].LexerTokens

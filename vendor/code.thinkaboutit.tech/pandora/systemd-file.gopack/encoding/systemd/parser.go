@@ -1,24 +1,20 @@
-// Package parser is a module to hold logic for Quadlet file parsing by tokens.
-package parser
+package systemd
 
 import (
 	"os"
 	"strings"
-
-	"github.com/onlyati/quadlet-lsp/internal/utils"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/lexer"
 )
 
 type ParserError struct {
 	Text  string
-	Token *lexer.Token
+	Token *Token
 }
 
 type Parser struct {
-	Quadlet       *QuadletNode   // The parsed output
+	File          *FileNode      // The parsed output
 	Errors        []ParserError  // If there is any error during reading record it
 	Path          string         // Location of the file
-	LexerTokens   []lexer.Token  // Result of the lexer
+	LexerTokens   []Token        // Result of the lexer
 	tokenIndex    int            // Which token we are in iteration
 	commentBuffer []*CommentNode // Comments before statements are belongs to statement
 }
@@ -28,11 +24,11 @@ func NewParser(path string) Parser {
 	if err != nil {
 		content = []byte{}
 	}
-	l := lexer.NewLexer(string(content))
+	l := NewLexer(string(content))
 	l.Run()
 	parser := Parser{
 		Path: path,
-		Quadlet: &QuadletNode{
+		File: &FileNode{
 			Documents: []*CommentNode{},
 			Sections:  []*SectionNode{},
 		},
@@ -47,11 +43,11 @@ func NewParser(path string) Parser {
 }
 
 func NewParserFromMemory(path, content string) Parser {
-	l := lexer.NewLexer(content)
+	l := NewLexer(content)
 	l.Run()
 	parser := Parser{
 		Path: path,
-		Quadlet: &QuadletNode{
+		File: &FileNode{
 			Documents: []*CommentNode{},
 			Sections:  []*SectionNode{},
 		},
@@ -69,24 +65,24 @@ func NewParserFromMemory(path, content string) Parser {
 func (p *Parser) Run() {
 	token := p.consumeToken()
 	for token != nil {
-		if token.Type != lexer.TokenTypeComment && len(p.Quadlet.Documents) == 0 && len(p.Quadlet.Sections) == 0 {
+		if token.Type != TokenTypeComment && len(p.File.Documents) == 0 && len(p.File.Sections) == 0 {
 			prevToken := p.prevToken()
 			if prevToken != nil {
-				if prevToken.Type == lexer.TokenTypeComment {
-					p.Quadlet.Documents = p.commentBuffer
+				if prevToken.Type == TokenTypeComment {
+					p.File.Documents = p.commentBuffer
 					p.commentBuffer = []*CommentNode{}
 				}
 			}
 		}
 
 		switch token.Type {
-		case lexer.TokenTypeComment:
+		case TokenTypeComment:
 			p.parseComment(token)
-		case lexer.TokenTypeSection:
+		case TokenTypeSection:
 			p.parseSection(token)
-		case lexer.TokenTypeKeyword:
+		case TokenTypeKeyword:
 			p.parseAssignment(token)
-		case lexer.TokenTypeValue, lexer.TokenTypeAssign, lexer.TokenTypeContSign:
+		case TokenTypeValue, TokenTypeAssign, TokenTypeContSign:
 			// The values are processed after Keyword so this should never hit
 			// If this is hit, it is an unexpected token
 			syntaxError := ParserError{
@@ -98,14 +94,25 @@ func (p *Parser) Run() {
 
 		token = p.consumeToken()
 	}
+
+	// Comments after the last statement are not belong to anything, keep
+	// them to not lose them when the file is written back.
+	if len(p.commentBuffer) > 0 {
+		if len(p.File.Sections) == 0 {
+			p.File.Documents = append(p.File.Documents, p.commentBuffer...)
+		} else {
+			p.File.Trailing = p.commentBuffer
+		}
+		p.commentBuffer = []*CommentNode{}
+	}
 }
 
-func (p *Parser) parseComment(token *lexer.Token) {
-	if len(p.commentBuffer) > 0 && len(p.Quadlet.Documents) == 0 && len(p.Quadlet.Sections) == 0 {
+func (p *Parser) parseComment(token *Token) {
+	if len(p.commentBuffer) > 0 && len(p.File.Documents) == 0 && len(p.File.Sections) == 0 {
 		// If there was an empty line, then it is a Quadlet document
 		// and not belongs to section
 		if token.StartPos.LineNumber-p.commentBuffer[len(p.commentBuffer)-1].EndPos.LineNumber > 1 {
-			p.Quadlet.Documents = p.commentBuffer
+			p.File.Documents = p.commentBuffer
 			p.commentBuffer = []*CommentNode{}
 		}
 	}
@@ -120,7 +127,7 @@ func (p *Parser) parseComment(token *lexer.Token) {
 	p.commentBuffer = append(p.commentBuffer, &comment)
 }
 
-func (p *Parser) parseSection(token *lexer.Token) {
+func (p *Parser) parseSection(token *Token) {
 	section := SectionNode{
 		StartPos:    NodePosition(token.StartPos),
 		EndPos:      NodePosition(token.EndPos),
@@ -128,11 +135,11 @@ func (p *Parser) parseSection(token *lexer.Token) {
 		Documents:   p.commentBuffer,
 		Assignments: []*AssignNode{},
 	}
-	p.Quadlet.Sections = append(p.Quadlet.Sections, &section)
+	p.File.Sections = append(p.File.Sections, &section)
 	p.commentBuffer = []*CommentNode{}
 }
 
-func (p *Parser) parseAssignment(token *lexer.Token) {
+func (p *Parser) parseAssignment(token *Token) {
 	assignment := AssignNode{
 		StartPos:  token.StartPos,
 		EndPos:    token.EndPos,
@@ -158,7 +165,14 @@ func (p *Parser) parseAssignment(token *lexer.Token) {
 		})
 		return
 	}
-	if p.peekToken().Type != lexer.TokenTypeAssign {
+	if p.peekToken().StartPos.LineNumber != token.EndPos.LineNumber {
+		p.Errors = append(p.Errors, ParserError{
+			Text:  "expects an '=' sign after keyword, it got end of line",
+			Token: token,
+		})
+		return
+	}
+	if p.peekToken().Type != TokenTypeAssign {
 		p.Errors = append(p.Errors, ParserError{
 			Text:  "expects an '=' sign after keyword, it got " + p.peekToken().Text,
 			Token: token,
@@ -173,28 +187,18 @@ func (p *Parser) parseAssignment(token *lexer.Token) {
 	}
 	valueString := strings.Builder{}
 	startNotSet := true
-	if p.peekToken() == nil {
-		p.Errors = append(p.Errors, ParserError{
-			Text:  "unfinished line",
-			Token: token,
-		})
-		value.EndPos = NodePosition(token.EndPos)
-
-		assignment.Value = nil
-		p.lastSection().Assignments = append(p.lastSection().Assignments, &assignment)
-		return
-	}
-	for p.peekToken().Type == lexer.TokenTypeValue || p.peekToken().Type == lexer.TokenTypeContSign {
+	// An empty value, like 'Key=', is valid: it results an empty string value
+	for p.peekToken() != nil && (p.peekToken().Type == TokenTypeValue || p.peekToken().Type == TokenTypeContSign) {
 		token = p.consumeToken()
 
-		if token.Type == lexer.TokenTypeContSign {
+		if token.Type == TokenTypeContSign {
 			if startNotSet {
 				value.StartPos = NodePosition(token.StartPos)
 				startNotSet = false
 			}
 		}
 
-		if token.Type == lexer.TokenTypeValue {
+		if token.Type == TokenTypeValue {
 			if startNotSet {
 				value.StartPos = NodePosition(token.StartPos)
 				startNotSet = false
@@ -202,20 +206,17 @@ func (p *Parser) parseAssignment(token *lexer.Token) {
 			valueString.WriteString(strings.TrimSpace(token.Text))
 			valueString.WriteString(" ")
 		}
-
-		if p.peekToken() == nil {
-			break
-		}
 	}
 
 	value.EndPos = NodePosition(token.EndPos)
-	value.Value = utils.AsPtr(strings.TrimSpace(valueString.String()))
+	value.continued = token.Type == TokenTypeContSign
+	value.Value = new(strings.TrimSpace(valueString.String()))
 
 	assignment.Value = &value
 	p.lastSection().Assignments = append(p.lastSection().Assignments, &assignment)
 }
 
-func (p *Parser) consumeToken() *lexer.Token {
+func (p *Parser) consumeToken() *Token {
 	p.tokenIndex++
 	if p.tokenIndex == len(p.LexerTokens)-1 {
 		return nil
@@ -223,14 +224,14 @@ func (p *Parser) consumeToken() *lexer.Token {
 	return &p.LexerTokens[p.tokenIndex]
 }
 
-func (p *Parser) prevToken() *lexer.Token {
+func (p *Parser) prevToken() *Token {
 	if p.tokenIndex == 0 {
 		return nil
 	}
 	return &p.LexerTokens[p.tokenIndex-1]
 }
 
-func (p *Parser) peekToken() *lexer.Token {
+func (p *Parser) peekToken() *Token {
 	if p.tokenIndex+1 < len(p.LexerTokens)-1 {
 		return &p.LexerTokens[p.tokenIndex+1]
 	}
@@ -238,8 +239,8 @@ func (p *Parser) peekToken() *lexer.Token {
 }
 
 func (p *Parser) lastSection() *SectionNode {
-	if len(p.Quadlet.Sections) == 0 {
+	if len(p.File.Sections) == 0 {
 		return nil
 	}
-	return p.Quadlet.Sections[len(p.Quadlet.Sections)-1]
+	return p.File.Sections[len(p.File.Sections)-1]
 }

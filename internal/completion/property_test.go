@@ -3,8 +3,8 @@ package completion
 import (
 	"testing"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/utils"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -12,35 +12,35 @@ import (
 func TestPropertyCompletion(t *testing.T) {
 	scenarios := []struct {
 		input    string
-		position parser.NodePosition
+		position systemd.NodePosition
 		name     string
 	}{
 		{
 			"[Container]\nDNS=",
-			parser.NodePosition{LineNumber: 1, Position: 4},
+			systemd.NodePosition{LineNumber: 1, Position: 4},
 			"Completion last line",
 		},
 		{
 			"[Container]\nDNS=\nNetwork=foo.network",
-			parser.NodePosition{LineNumber: 1, Position: 4},
+			systemd.NodePosition{LineNumber: 1, Position: 4},
 			"Completion mid line",
 		},
 		{
 			"[Container]\nDNS= \\\n  \nNetwork=foo.network",
-			parser.NodePosition{LineNumber: 2, Position: 1},
+			systemd.NodePosition{LineNumber: 2, Position: 1},
 			"Completion after continue sign, mid line",
 		},
 		{
 			"[Container]\nDNS= \\\n  ",
-			parser.NodePosition{LineNumber: 2, Position: 1},
+			systemd.NodePosition{LineNumber: 2, Position: 1},
 			"Completion after continue sign",
 		},
 	}
 
 	for i, scenario := range scenarios {
 		t.Run(scenario.name, func(t *testing.T) {
-			p := parser.NewParserFromMemory("foo.container", scenario.input)
-			tokenInfo := p.Quadlet.FindToken(scenario.position)
+			p := systemd.NewParserFromMemory("foo.container", scenario.input)
+			tokenInfo := p.File.FindToken(scenario.position)
 			require.Len(t, tokenInfo.ParentNodes, 2, "failed at scenario %d", i)
 
 			s := NewCompletion(
@@ -48,7 +48,7 @@ func TestPropertyCompletion(t *testing.T) {
 				"foo.container",
 				scenario.position.LineNumber,
 				scenario.position.Position,
-				p.Quadlet,
+				p.File,
 				tokenInfo,
 			)
 			s.commander = imageMockCommander{}

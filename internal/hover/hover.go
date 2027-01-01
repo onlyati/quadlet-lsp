@@ -6,14 +6,14 @@ package hover
 import (
 	"strings"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/data"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 type HoverInformation struct {
 	RootDir           string
-	TokenInfo         parser.FindTokenOutput
+	TokenInfo         systemd.FindTokenOutput
 	Level             int
 	Line              string            // The line where the cursor is
 	CharacterPosition protocol.UInteger // Cursor position within the line
@@ -21,9 +21,9 @@ type HoverInformation struct {
 
 func HoverFunction(info HoverInformation) *protocol.Hover {
 	switch info.TokenInfo.CurrentNode.(type) {
-	case *parser.AssignNode:
+	case *systemd.AssignNode:
 		return handlePropertyHover(info)
-	case *parser.ValueNode:
+	case *systemd.ValueNode:
 		// Check if cursor on systemd specifier
 		if hoverValue := handleSystemSpecifier(info); hoverValue != nil {
 			return hoverValue
@@ -37,11 +37,11 @@ func handlePropertyHover(info HoverInformation) *protocol.Hover {
 	if len(info.TokenInfo.ParentNodes) == 0 {
 		return nil
 	}
-	section, ok := info.TokenInfo.ParentNodes[0].(*parser.SectionNode)
+	section, ok := info.TokenInfo.ParentNodes[0].(*systemd.SectionNode)
 	if !ok {
 		return nil
 	}
-	keyword, ok := info.TokenInfo.CurrentNode.(*parser.AssignNode)
+	keyword, ok := info.TokenInfo.CurrentNode.(*systemd.AssignNode)
 	if !ok {
 		return nil
 	}
@@ -80,7 +80,7 @@ func handleValueHover(info HoverInformation) *protocol.Hover {
 		"Pod":     handleValuePod,
 		"Network": handleValueNetwork,
 	}
-	keyword, ok := info.TokenInfo.ParentNodes[0].(*parser.AssignNode)
+	keyword, ok := info.TokenInfo.ParentNodes[0].(*systemd.AssignNode)
 	if !ok {
 		return nil
 	}

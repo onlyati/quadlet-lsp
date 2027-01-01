@@ -3,7 +3,7 @@ package format
 import (
 	"testing"
 
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/stretchr/testify/require"
 )
 
@@ -107,8 +107,8 @@ StartLimitBurst=5
 [Install]
 WantedBy=default.target
 `
-	parser := parser.NewParserFromMemory("foo.container", source)
-	newText := FormatDocument(parser.Quadlet)
+	parser := systemd.NewParserFromMemory("foo.container", source)
+	newText := FormatDocument(parser.File)
 	t.Log(expected)
 	t.Log(newText)
 
@@ -151,8 +151,8 @@ Label=asd=asd
 Memory=512M
 
 `
-	parser := parser.NewParserFromMemory("foo.container", source)
-	newText := FormatDocument(parser.Quadlet)
+	parser := systemd.NewParserFromMemory("foo.container", source)
+	newText := FormatDocument(parser.File)
 
 	for i, c := range newText {
 		require.Less(t, i, len(expected), "result longer than expected")
@@ -178,8 +178,8 @@ HealthStartPeriod=15s
 HealthTimeout=15s
 
 `
-	parser := parser.NewParserFromMemory("foo.container", source)
-	newText := FormatDocument(parser.Quadlet)
+	parser := systemd.NewParserFromMemory("foo.container", source)
+	newText := FormatDocument(parser.File)
 
 	for i, c := range newText {
 		require.Less(t, i, len(expected), "result longer than expected")
@@ -197,8 +197,8 @@ HealthRetries=10
 HealthStartPeriod=15s
 HealthTimeout=15s
 `
-	parser := parser.NewParserFromMemory("foo.container", source)
-	newText := FormatDocument(parser.Quadlet)
+	parser := systemd.NewParserFromMemory("foo.container", source)
+	newText := FormatDocument(parser.File)
 
 	for i, c := range newText {
 		require.Less(t, i, len(source), "result longer than source")
@@ -212,10 +212,28 @@ func Test_FormatKeepOrder(t *testing.T) {
 	source := `[Container]
 Image=foo
 
+[Service]
+Restart=always
+ExecStartPre=/bin/second
+ExecStartPre=/bin/first
+
 [X-Backup]
 When=0 1 * * *
 Target=foo
 `
-	parser := parser.NewParserFromMemory("foo.container", source)
-	require.Equal(t, source, FormatDocument(parser.Quadlet))
+	parser := systemd.NewParserFromMemory("foo.container", source)
+	require.Equal(t, source, FormatDocument(parser.File))
+}
+
+// Test_FormatTrailingComments tests that comments at the end of the file are
+// not lost.
+func Test_FormatTrailingComments(t *testing.T) {
+	source := `[Container]
+Image=foo
+
+# Environment=FOO=bar
+# Last comment
+`
+	parser := systemd.NewParserFromMemory("foo.container", source)
+	require.Equal(t, source, FormatDocument(parser.File))
 }

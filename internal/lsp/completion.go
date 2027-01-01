@@ -4,8 +4,8 @@ import (
 	"log"
 	"strings"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/completion"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
@@ -22,7 +22,7 @@ func textCompletion(context *glsp.Context, params *protocol.CompletionParams) (a
 
 	quadlet := docs.ReadQuadlet(uri)
 	tokenInfo := quadlet.FindToken(
-		parser.NodePosition{
+		systemd.NodePosition{
 			LineNumber: params.Position.Line,
 			Position:   params.Position.Character,
 		},

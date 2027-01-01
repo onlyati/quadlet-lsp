@@ -3,9 +3,9 @@ package completion
 import (
 	"testing"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/testutils"
 	"github.com/onlyati/quadlet-lsp/internal/utils"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -27,24 +27,24 @@ func TestPropertyImage_Valid(t *testing.T) {
 
 	scenarios := []struct {
 		input    string
-		position parser.NodePosition
+		position systemd.NodePosition
 	}{
 		{
 			"[Container]\nImage=",
-			parser.NodePosition{LineNumber: 1, Position: 6},
+			systemd.NodePosition{LineNumber: 1, Position: 6},
 		},
 	}
 
 	for i, scenario := range scenarios {
-		p := parser.NewParserFromMemory("foo.container", scenario.input)
-		tokenInfo := p.Quadlet.FindToken(scenario.position)
+		p := systemd.NewParserFromMemory("foo.container", scenario.input)
+		tokenInfo := p.File.FindToken(scenario.position)
 
 		s := NewCompletion(
 			[]string{},
 			"foo.container",
 			scenario.position.LineNumber,
 			scenario.position.Position,
-			p.Quadlet,
+			p.File,
 			tokenInfo,
 		)
 		s.commander = imageMockCommander{}

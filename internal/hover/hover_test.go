@@ -4,8 +4,8 @@ import (
 	"path"
 	"testing"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/testutils"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	"github.com/stretchr/testify/assert"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
@@ -16,8 +16,8 @@ AppArmor=foo
 `
 	tmpDir := t.TempDir()
 	testutils.CreateTempFile(t, tmpDir, "foo.container", content)
-	p := parser.NewParser(path.Join(tmpDir, "foo.container"))
-	tokenInfo := p.Quadlet.FindToken(parser.NodePosition{
+	p := systemd.NewParser(path.Join(tmpDir, "foo.container"))
+	tokenInfo := p.File.FindToken(systemd.NodePosition{
 		LineNumber: 1,
 		Position:   3,
 	})
@@ -45,11 +45,11 @@ AppArmor=foo
 // value, and a cursor beyond the end of the line does not cause panic.
 func TestHoverSystemdSpecifier(t *testing.T) {
 	line := "Label=home=%h"
-	p := parser.NewParserFromMemory("foo.container", "[Container]\n"+line+"\n")
+	p := systemd.NewParserFromMemory("foo.container", "[Container]\n"+line+"\n")
 
 	hoverAt := func(position uint32) *protocol.Hover {
 		return HoverFunction(HoverInformation{
-			TokenInfo: p.Quadlet.FindToken(parser.NodePosition{
+			TokenInfo: p.File.FindToken(systemd.NodePosition{
 				LineNumber: 1,
 				Position:   position,
 			}),

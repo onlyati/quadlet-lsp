@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"strings"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/data"
-	"github.com/onlyati/quadlet-lsp/pkg/quadlet/parser"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 func listNewProperties(s Completion) []protocol.CompletionItem {
 	var completionItems []protocol.CompletionItem
-	parentToken, ok := s.tokenInfo.ParentNodes[0].(*parser.SectionNode)
+	parentToken, ok := s.tokenInfo.ParentNodes[0].(*systemd.SectionNode)
 	if !ok {
 		return nil
 	}

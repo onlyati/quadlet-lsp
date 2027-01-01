@@ -27,7 +27,7 @@ func Format(context *glsp.Context, params *protocol.DocumentFormattingParams) ([
 		return nil, errors.New("does not format until error present in file")
 	}
 
-	newText := format.FormatDocument(p.Quadlet)
+	newText := format.FormatDocument(p.File)
 
 	return []protocol.TextEdit{
 		{
