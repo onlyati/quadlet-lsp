@@ -1136,6 +1136,14 @@ $0
 				MultipleAdd: true,
 			},
 			{
+				Label: "Umask",
+				Hover: []string{
+					"Set the umask inside the container. This is equivalent to the Podman --umask option.",
+				},
+				MinVersion:  utils.BuildPodmanVersion(6, 2, 0),
+				MultipleAdd: false,
+			},
+			{
 				Label: "Unmask",
 				Hover: []string{
 					"Specify the paths to unmask separated by a colon. unmask=ALL or /path/1:/path/2, or shell expanded paths (/proc/*):",
