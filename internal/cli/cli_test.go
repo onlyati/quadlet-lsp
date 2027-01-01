@@ -50,3 +50,28 @@ func TestExecuteCheckUsesDirectoryParameter(t *testing.T) {
 	err := CliCommand{Command: "check", Parms: []string{path.Join(badDir, "missing")}}.Execute()
 	assert.ErrorIs(t, err, os.ErrNotExist)
 }
+
+// Other Quadlets and drop-ins must be found in the specified directory, even if
+// the command is executed from somewhere else.
+func TestCheckFindsReferencesInDirectory(t *testing.T) {
+	workDir := t.TempDir()
+	testutils.CreateTempFile(t, workDir, ".quadletrc.json", `{ "podmanVersion": "5.5.0", "disable": ["qsr011", "qsr020"] }`)
+	t.Chdir(workDir)
+
+	dir := t.TempDir()
+	testutils.CreateTempFile(t, dir, "data.volume", "[Volume]\n")
+	testutils.CreateTempFile(t, dir, "web.pod", "[Pod]\n")
+	testutils.CreateTempFile(t, dir, "foo.container", "[Container]\nImage=docker.io/library/a:1\nVolume=data.volume:/data\nPod=web.pod\n")
+
+	output, err := runCheckCLI([]string{dir}, utils.CommandExecutor{})
+	assert.NoError(t, err)
+	assert.Len(t, output, 1)
+
+	testutils.CreateTempDir(t, dir, "foo.container.d")
+	testutils.CreateTempFile(t, path.Join(dir, "foo.container.d"), "10.conf", "[Container]\n\nPublishPort=80:80\n")
+	output, err = runCheckCLI([]string{dir}, utils.CommandExecutor{})
+	assert.ErrorIs(t, err, ErrProblemsFound)
+	assert.Len(t, output, 2)
+	assert.Contains(t, output[1], "foo.container.d/10.conf ")
+	assert.Contains(t, output[1], "qsr018, 02.000-02.017")
+}

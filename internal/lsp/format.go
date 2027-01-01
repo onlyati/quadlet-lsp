@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/format"
 	"github.com/onlyati/quadlet-lsp/internal/syntax"
 	"github.com/tliron/glsp"
@@ -27,6 +28,8 @@ func Format(context *glsp.Context, params *protocol.DocumentFormattingParams) ([
 		return nil, errors.New("does not format until error present in file")
 	}
 
+	// Formatting reorders the parsed content, but the stored one is used by others
+	p = systemd.NewParserFromMemory(uri, text)
 	newText := format.FormatDocument(p.File)
 
 	return []protocol.TextEdit{

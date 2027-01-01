@@ -8,13 +8,11 @@ import (
 	"fmt"
 	"path"
 	"strings"
-	"time"
 
 	"github.com/onlyati/quadlet-lsp/internal/commands"
 	"github.com/onlyati/quadlet-lsp/internal/data"
 	"github.com/onlyati/quadlet-lsp/internal/documents"
 	"github.com/onlyati/quadlet-lsp/internal/semantic"
-	"github.com/onlyati/quadlet-lsp/internal/syntax"
 	"github.com/onlyati/quadlet-lsp/internal/utils"
 	_ "github.com/tliron/commonlog/simple"
 	"github.com/tliron/glsp"
@@ -53,22 +51,7 @@ func Start() {
 		TextDocumentDidOpen: func(ctx *glsp.Context, params *protocol.DidOpenTextDocumentParams) error {
 			uri := string(params.TextDocument.URI)
 			docs.Add(uri, params.TextDocument.Text)
-
-			// Check syntax when file is open
-			checker := syntax.NewSyntaxChecker(docs.Read(uri), uri)
-
-			diags := checker.RunAll(config)
-			if len(diags) > 0 {
-				ctx.Notify(protocol.ServerTextDocumentPublishDiagnostics, protocol.PublishDiagnosticsParams{
-					URI:         protocol.DocumentUri(uri),
-					Diagnostics: diags,
-				})
-			} else {
-				ctx.Notify(protocol.ServerTextDocumentPublishDiagnostics, protocol.PublishDiagnosticsParams{
-					URI:         protocol.DocumentUri(uri),
-					Diagnostics: []protocol.Diagnostic{},
-				})
-			}
+			scheduleCheck(ctx, uri)
 
 			return nil
 		},
@@ -87,30 +70,16 @@ func Start() {
 				}
 				docs.Add(uri, text)
 			}
-
-			// If no incoming changes for a while, then start to analyze it
-			diagDebouncer.Debounce(uri, 10*time.Millisecond, func() {
-				checker := syntax.NewSyntaxChecker(docs.Read(uri), uri)
-				diags := checker.RunAll(config)
-
-				if len(diags) > 0 {
-					ctx.Notify(protocol.ServerTextDocumentPublishDiagnostics, protocol.PublishDiagnosticsParams{
-						URI:         protocol.DocumentUri(uri),
-						Diagnostics: diags,
-					})
-				} else {
-					ctx.Notify(protocol.ServerTextDocumentPublishDiagnostics, protocol.PublishDiagnosticsParams{
-						URI:         protocol.DocumentUri(uri),
-						Diagnostics: []protocol.Diagnostic{},
-					})
-				}
-			})
+			scheduleCheck(ctx, uri)
 
 			return nil
 		},
-		TextDocumentDidClose: func(context *glsp.Context, params *protocol.DidCloseTextDocumentParams) error {
+		TextDocumentDidClose: func(ctx *glsp.Context, params *protocol.DidCloseTextDocumentParams) error {
 			uri := string(params.TextDocument.URI)
 			docs.Delete(uri)
+
+			// Changes that were not saved are lost, other files can be affected
+			scheduleCheck(ctx, uri)
 			return nil
 		},
 
@@ -179,8 +148,8 @@ func initialize(context *glsp.Context, params *protocol.InitializeParams) (any, 
 		context,
 		path.Join(workspaceDir, ".quadletrc.json"),
 		config,
-		&docs,
 	)
+	startWorkspaceWatcher(context, config.WorkspaceRoot, *config.Project.DirLevel)
 
 	// Setup server
 	capabilities := handler.CreateServerCapabilities()
