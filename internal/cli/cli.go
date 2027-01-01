@@ -6,7 +6,6 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"os"
 
 	"github.com/onlyati/quadlet-lsp/internal/data"
 	"github.com/onlyati/quadlet-lsp/internal/utils"
@@ -27,7 +26,7 @@ func (c CliCommand) Execute() error {
 	case "version":
 		output = []string{data.ProgramVersion}
 	case "check":
-		output, err = runCheckCLI(os.Args, utils.CommandExecutor{})
+		output, err = runCheckCLI(c.Parms, utils.CommandExecutor{})
 	default:
 		err = errors.New("invalid command, see 'quadlet-lsp help'")
 	}

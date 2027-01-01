@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -23,6 +24,10 @@ func main() {
 			Parms:   parms,
 		}
 		err := program.Execute()
+		if errors.Is(err, cli.ErrProblemsFound) {
+			// Findings are already printed
+			os.Exit(4)
+		}
 		if err != nil {
 			fmt.Println(err.Error())
 			os.Exit(8)
