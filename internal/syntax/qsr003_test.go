@@ -84,3 +84,15 @@ func TestQSR003_OldVersion(t *testing.T) {
 	assert.Equal(t, "quadlet-lsp.qsr003", *diags[0].Source)
 	assert.Equal(t, "Invalid property is found: Container.Memory", diags[0].Message)
 }
+
+func TestQSR003_UnitAssertProperties(t *testing.T) {
+	s := NewSyntaxChecker(
+		"[Unit]\nAssertPathExists=/etc/app.conf\nAssertPathIsDirectory=/var/lib/app",
+		"test.container",
+	)
+	s.config = &utils.QuadletConfig{
+		Podman: utils.BuildPodmanVersion(5, 5, 2),
+	}
+	diags := qsr003(s)
+	require.Len(t, diags, 0)
+}
