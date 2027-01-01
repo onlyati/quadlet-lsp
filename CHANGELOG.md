@@ -1,5 +1,23 @@
 # Changelog of Quadlet-LSP
 
+## v0.9.0
+
+### Features
+
+- Add `Umask` property <https://github.com/onlyati/quadlet-lsp/pull/242>
+- Add missing `Condition*` and `Assert*` properties to `[Unit]` section
+  <https://github.com/onlyati/quadlet-lsp/pull/243>
+- Add `[Quadlet]` section with `DefaultDependencies` and `SetMountsDependency`
+  properties <https://github.com/onlyati/quadlet-lsp/pull/244>
+
+### Fixes
+
+- Fix index out of range panic during hover with Emacs
+  <https://github.com/onlyati/quadlet-lsp/pull/239>
+- `quadlet-lsp check` returns with non-zero exit code when it finds problems: 4
+  for findings, 8 for other failures
+  <https://github.com/onlyati/quadlet-lsp/pull/241>
+
 ## v0.8.1
 
 ### Fixes

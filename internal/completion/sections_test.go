@@ -19,7 +19,7 @@ func TestSection_Valid(t *testing.T) {
 		"Artifact",
 		"Unit",
 		"Install",
-		"Quadet",
+		"Quadlet",
 	}
 
 	diags := listSections(Completion{})
@@ -30,4 +30,5 @@ func TestSection_Valid(t *testing.T) {
 	}
 
 	require.Len(t, result, len(expected), "did not contain all sections")
+	require.ElementsMatch(t, expected, result)
 }
