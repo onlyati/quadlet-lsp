@@ -19,6 +19,7 @@ func TestSection_Valid(t *testing.T) {
 		"Artifact",
 		"Unit",
 		"Install",
+		"Quadet",
 	}
 
 	diags := listSections(Completion{})
