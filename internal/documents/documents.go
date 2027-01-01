@@ -9,10 +9,9 @@ import (
 )
 
 type Documents struct {
-	mu         sync.RWMutex
-	files      map[string]string
-	parsers    map[string]systemd.Parser
-	ParseMutex sync.Mutex
+	mu      sync.RWMutex
+	files   map[string]string
+	parsers map[string]systemd.Parser
 }
 
 func NewDocuments() Documents {
@@ -33,26 +32,18 @@ func (d *Documents) ListFileNames() []string {
 	return keys
 }
 
+// Add stores the document and parses it. They are updated together, so readers
+// never see a parsed content that belongs to an older text.
 func (d *Documents) Add(uri, text string) {
-	d.mu.Lock()
 	uri = strings.TrimPrefix(uri, "file://")
-	if text != d.files[uri] {
-		d.files[uri] = text
-	}
-	d.mu.Unlock()
-}
 
-// Parse handles the heavy lifting to not make parse on each key stroke.
-func (d *Documents) Parse(uri string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	uri = strings.TrimPrefix(uri, "file://")
 
-	text, exists := d.files[uri]
-	if !exists {
+	if old, exists := d.files[uri]; exists && old == text {
 		return
 	}
-
+	d.files[uri] = text
 	d.parsers[uri] = systemd.NewParserFromMemory(uri, text)
 }
 
@@ -73,13 +64,18 @@ func (d *Documents) Read(uri string) string {
 	return text
 }
 
+// ReadQuadlet returns with the parsed file. If the document is not open, then it
+// returns with an empty one.
 func (d *Documents) ReadQuadlet(uri string) systemd.FileNode {
 	d.mu.RLock()
 	uri = strings.TrimPrefix(uri, "file://")
-	text := d.parsers[uri].File
+	file := d.parsers[uri].File
 	d.mu.RUnlock()
 
-	return *text
+	if file == nil {
+		return systemd.FileNode{}
+	}
+	return *file
 }
 
 func (d *Documents) ReadParser(uri string) systemd.Parser {

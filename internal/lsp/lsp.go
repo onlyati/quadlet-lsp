@@ -53,7 +53,6 @@ func Start() {
 		TextDocumentDidOpen: func(ctx *glsp.Context, params *protocol.DidOpenTextDocumentParams) error {
 			uri := string(params.TextDocument.URI)
 			docs.Add(uri, params.TextDocument.Text)
-			docs.Parse(uri)
 
 			// Check syntax when file is open
 			checker := syntax.NewSyntaxChecker(docs.Read(uri), uri)
@@ -86,15 +85,11 @@ func Start() {
 						text = change_.Text
 					}
 				}
-				docs.Add(uri, text) // Lightning fast, just maps a string
-				docs.ParseMutex.TryLock()
+				docs.Add(uri, text)
 			}
 
-			// If no incoming changes for a while, then start to parse and analyze it
+			// If no incoming changes for a while, then start to analyze it
 			diagDebouncer.Debounce(uri, 10*time.Millisecond, func() {
-				docs.Parse(uri)
-				docs.ParseMutex.Unlock()
-
 				checker := syntax.NewSyntaxChecker(docs.Read(uri), uri)
 				diags := checker.RunAll(config)
 
