@@ -15,7 +15,6 @@ import (
 )
 
 var (
-	infoDiag = protocol.DiagnosticSeverityInformation
 	warnDiag = protocol.DiagnosticSeverityWarning
 	errDiag  = protocol.DiagnosticSeverityError
 )
@@ -30,7 +29,12 @@ type SyntaxChecker struct {
 }
 
 // rules are the syntax rules that use the parsed content.
-var rules = []Rule{}
+var rules = []Rule{
+	qsr004,
+	qsr011,
+	qsr013,
+	qsr018,
+}
 
 // rule is the old style rule. It remains only until all of them are moved to the
 // 'rules' list.
@@ -47,21 +51,17 @@ func NewSyntaxChecker(documentText, uri string) SyntaxChecker {
 			{"qsr001", qsr001},
 			{"qsr002", qsr002},
 			{"qsr003", qsr003},
-			{"qsr004", qsr004},
 			{"qsr005", qsr005},
 			{"qsr006", qsr006},
 			{"qsr007", qsr007},
 			{"qsr008", qsr008},
 			{"qsr009", qsr009},
 			{"qsr010", qsr010},
-			{"qsr011", qsr011},
 			{"qsr012", qsr012},
-			{"qsr013", qsr013},
 			{"qsr014", qsr014},
 			{"qsr015", qsr015},
 			{"qsr016", qsr016},
 			{"qsr017", qsr017},
-			{"qsr018", qsr018},
 			{"qsr019", qsr019},
 			{"qsr020", qsr020},
 			{"qsr021", qsr021},

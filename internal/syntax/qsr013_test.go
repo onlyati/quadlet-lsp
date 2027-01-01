@@ -3,84 +3,48 @@ package syntax
 import (
 	"testing"
 
-	"github.com/onlyati/quadlet-lsp/internal/testutils"
-	"github.com/onlyati/quadlet-lsp/internal/utils"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 func TestQSR013_Valid(t *testing.T) {
-	tmpDir := t.TempDir()
-
-	testutils.CreateTempFile(t, tmpDir, "data1.volume", "[Volume]")
-	testutils.CreateTempFile(t, tmpDir, "data2.volume", "[Volume]")
-	testutils.CreateTempFile(t, tmpDir, "data@.volume", "[Volume]")
-
-	cases := []SyntaxChecker{
-		NewSyntaxChecker(
-			"[Container]\nVolume=data1.volume:/app:r\nVolume=data2.volume:/data/:rw",
-			"file://"+tmpDir+"/test1.container",
-		),
-		NewSyntaxChecker(
-			"[Pod]\nVolume=data1.volume:/app:r\nVolume=data2.volume:/data/:rw",
-			"file://"+tmpDir+"/test2.pod",
-		),
-		NewSyntaxChecker(
-			"[Build]\nVolume=data1.volume:/app:r\nVolume=data2.volume:/data/:rw",
-			"file://"+tmpDir+"/test2.build",
-		),
-		NewSyntaxChecker(
-			"[Build]\nVolume=data@%i.volume:/app:r\nVolume=data@test.volume:/data/:rw",
-			"file://"+tmpDir+"/test2.build",
-		),
+	cases := []struct{ name, text string }{
+		{"test1.container", "[Container]\nVolume=data1.volume:/app:r\nVolume=data2.volume:/data/:rw"},
+		{"test2.pod", "[Pod]\nVolume=data1.volume:/app:r\nVolume=data2.volume:/data/:rw"},
+		{"test2.build", "[Build]\nVolume=data1.volume:/app:r\nVolume=data2.volume:/data/:rw"},
+		{"test2.build", "[Build]\nVolume=data@%i.volume:/app:r\nVolume=data@test.volume:/data/:rw"},
 	}
 
-	for _, s := range cases {
-		s.config = &utils.QuadletConfig{
-			WorkspaceRoot: tmpDir,
-			Project: utils.ProjectProperty{
-				DirLevel: utils.AsPtr(2),
-			},
-		}
-		diags := qsr013(s)
-		require.Len(t, diags, 0)
+	for _, c := range cases {
+		diags := runRule(t, qsr013, files{
+			"data1.volume": "[Volume]",
+			"data2.volume": "[Volume]",
+			"data@.volume": "[Volume]",
+			c.name:         c.text,
+		}, c.name, nil)
+		assert.Empty(t, diags, c.text)
 	}
 }
 
 func TestQSR013_Invalid(t *testing.T) {
-	tmpDir := t.TempDir()
-
-	cases := []SyntaxChecker{
-		NewSyntaxChecker(
-			"[Container]\nVolume=data1.volume:/app:r\nVolume=data2.volume:/data/:rw",
-			"file://"+tmpDir+"/test1.container",
-		),
-		NewSyntaxChecker(
-			"[Pod]\nVolume=data1.volume:/app:r\nVolume=data2.volume:/data/:rw",
-			"file://"+tmpDir+"/test2.pod",
-		),
-		NewSyntaxChecker(
-			"[Build]\nVolume=data1.volume:/app:r\nVolume=data2.volume:/data/:rw",
-			"file://"+tmpDir+"/test2.build",
-		),
+	cases := []struct{ name, text string }{
+		{"test1.container", "[Container]\nVolume=data1.volume:/app:r\nVolume=data2.volume:/data/:rw"},
+		{"test2.pod", "[Pod]\nVolume=data1.volume:/app:r\nVolume=data2.volume:/data/:rw"},
+		{"test2.build", "[Build]\nVolume=data1.volume:/app:r\nVolume=data2.volume:/data/:rw"},
 	}
 
-	for _, s := range cases {
-		s.config = &utils.QuadletConfig{
-			WorkspaceRoot: tmpDir,
-			Project: utils.ProjectProperty{
-				DirLevel: utils.AsPtr(2),
-			},
-		}
-		diags := qsr013(s)
-		require.Len(t, diags, 2)
-		require.NotNil(t, diags[0].Source)
-		assert.Equal(t, "quadlet-lsp.qsr013", *diags[0].Source)
-		assert.Equal(t, "Volume file does not exists: data1.volume", diags[0].Message)
+	for _, c := range cases {
+		diags := runRule(t, qsr013, files{c.name: c.text}, c.name, nil)
+		require.Equal(t, []string{
+			"Volume file does not exists: data1.volume",
+			"Volume file does not exists: data2.volume",
+		}, messages(diags), c.text)
 
-		require.NotNil(t, diags[1].Source)
-		assert.Equal(t, "quadlet-lsp.qsr013", *diags[1].Source)
-		assert.Equal(t, "Volume file does not exists: data2.volume", diags[1].Message)
-
+		// Only the name of the volume is marked
+		assert.Equal(t, protocol.Range{
+			Start: protocol.Position{Line: 1, Character: 7},
+			End:   protocol.Position{Line: 1, Character: 19},
+		}, diags[0].Range)
 	}
 }
