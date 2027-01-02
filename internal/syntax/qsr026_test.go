@@ -36,3 +36,12 @@ func TestQSR026_Invalid(t *testing.T) {
 	require.Len(t, diags, 1)
 	assert.Equal(t, "Artifact Quadlet file does not have Artifact property", diags[0].Message)
 }
+
+func TestQSR026_DropinWithoutQuadlet(t *testing.T) {
+	content := files{
+		"foo.artifact.d/volume.conf": "[Artifact]\nTLSVerify=false",
+	}
+
+	diags := runRule(t, qsr026, content, "foo.artifact.d/volume.conf", nil)
+	assert.Len(t, diags, 0)
+}
