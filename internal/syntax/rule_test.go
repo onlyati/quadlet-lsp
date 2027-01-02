@@ -17,6 +17,11 @@ type files map[string]string
 
 // runRule executes a rule on one file of the workspace.
 func runRule(t *testing.T, r Rule, content files, checked string, commander utils.Commander) []protocol.Diagnostic {
+	return runRuleWithVersion(t, r, content, checked, commander, utils.BuildPodmanVersion(6, 2, 0))
+}
+
+// runRuleWithVersion executes a rule on one file of the workspace with specific Podman version.
+func runRuleWithVersion(t *testing.T, r Rule, content files, checked string, commander utils.Commander, version utils.PodmanVersion) []protocol.Diagnostic {
 	t.Helper()
 	require.Contains(t, content, checked)
 
@@ -24,7 +29,7 @@ func runRule(t *testing.T, r Rule, content files, checked string, commander util
 	for name, text := range content {
 		list = append(list, workspace.ParseFile("/quadlets/"+name, text))
 	}
-	diags := r.run(workspace.New(list...), "/quadlets/"+checked, utils.BuildPodmanVersion(6, 2, 0), commander)
+	diags := r.run(workspace.New(list...), "/quadlets/"+checked, version, commander)
 	for _, d := range diags {
 		require.NotNil(t, d.Source)
 		assert.Equal(t, "quadlet-lsp."+r.ID, *d.Source)

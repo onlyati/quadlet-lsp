@@ -72,6 +72,11 @@ func (c *Context) ErrorOnQuadlet(format string, args ...any) {
 	c.report(c.Unit.Files[0].Path, protocol.Range{}, protocol.DiagnosticSeverityError, format, args...)
 }
 
+// ErrorOnSection reports an error on the section header.
+func (c *Context) ErrorOnSection(s workspace.Section, format string, args ...any) {
+	c.report(s.Path, s.Range, protocol.DiagnosticSeverityError, format, args...)
+}
+
 func (c *Context) report(path string, at protocol.Range, severity protocol.DiagnosticSeverity, format string, args ...any) {
 	c.findings = append(c.findings, finding{
 		path: path,
