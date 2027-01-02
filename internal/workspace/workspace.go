@@ -8,6 +8,17 @@ import (
 	"github.com/onlyati/quadlet-lsp/internal/utils"
 )
 
+const (
+	QuadletTypeArtifact  = "artifact"
+	QuadletTypeBuild     = "build"
+	QuadletTypeContainer = "container"
+	QuadletTypeImage     = "image"
+	QuadletTypeKube      = "kube"
+	QuadletTypeNetwork   = "network"
+	QuadletTypePod       = "pod"
+	QuadletTypeVolume    = "volume"
+)
+
 // Types are the supported Quadlet types, same as their file extension.
 var Types = []string{
 	"artifact", "build", "container", "image", "kube", "network", "pod", "volume",

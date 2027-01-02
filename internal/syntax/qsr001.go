@@ -2,11 +2,13 @@ package syntax
 
 import (
 	"path/filepath"
+
+	"github.com/onlyati/quadlet-lsp/internal/workspace"
 )
 
 var qsr001 = Rule{
 	ID:    "qsr001",
-	Files: []string{"image", "container", "volume", "network", "kube", "pod", "build", "artifact"},
+	Files: workspace.Types,
 	Check: func(c *Context) {
 		if filepath.Ext(c.File.Path) == ".conf" {
 			return // Drop-ins do not need the section

@@ -3,6 +3,8 @@ package syntax
 import (
 	"regexp"
 	"strings"
+
+	"github.com/onlyati/quadlet-lsp/internal/workspace"
 )
 
 var qsr004FullyQualifiedImage = regexp.MustCompile(
@@ -11,8 +13,13 @@ var qsr004FullyQualifiedImage = regexp.MustCompile(
 
 // Check if image name is fully qualified.
 var qsr004 = Rule{
-	ID:    "qsr004",
-	Files: []string{"container", "image", "volume", "artifact"},
+	ID: "qsr004",
+	Files: []string{
+		workspace.QuadletTypeContainer,
+		workspace.QuadletTypeImage,
+		workspace.QuadletTypeVolume,
+		workspace.QuadletTypeArtifact,
+	},
 	Check: func(c *Context) {
 		for _, p := range c.File.All(c.Section, "Image", "Artifact") {
 			if strings.HasSuffix(p.Value, ".image") || strings.HasSuffix(p.Value, ".build") {

@@ -12,7 +12,7 @@ Steps: rewrite as `var qsr0xx = Rule{...}`, move its line in `syntax.go` from
 - [ ] Compare properties in the unit (like qsr018): qsr019
 - [ ] Check values (like qsr004): qsr005, qsr007, qsr008, qsr009, qsr010,
       qsr012, qsr015, qsr016, qsr020, qsr021, qsr022, qsr023, qsr024, qsr027
-- [x] Need an addition in the core first:
+- [ ] Need an addition in the core first:
   - qsr001, qsr025, qsr026: report on the file, because there is no property
   - qsr001, qsr003: section headers are not in `workspace.File` yet
   - qsr002: `All` skips empty values, read `File.Properties` instead
