@@ -24,6 +24,12 @@ type Property struct {
 	parts []systemd.Token // Parts of the value, more if it is a multi-line value
 }
 
+type Section struct {
+	Name  string
+	Path  string
+	Range protocol.Range
+}
+
 // PartRange returns with the position of a text within the value. If it is not
 // found in any line of the value, then it is the position of the whole value.
 func (p Property) PartRange(text string) protocol.Range {
@@ -45,6 +51,7 @@ func (p Property) PartRange(text string) protocol.Range {
 type File struct {
 	Path       string
 	Properties []Property // All properties in the order as they are in the file
+	Sections   []Section
 }
 
 // ParseFile creates a File from text.
@@ -63,6 +70,14 @@ func NewFile(path string, parsed systemd.Parser) *File {
 	tokens := parsed.LexerTokens
 	for _, section := range parsed.File.Sections {
 		name := strings.Trim(*section.Text, "[]")
+		file.Sections = append(file.Sections, Section{
+			Name: name,
+			Path: file.Path,
+			Range: protocol.Range{
+				Start: position(section.StartPos),
+				End:   position(section.EndPos),
+			},
+		})
 
 		for _, assign := range section.Assignments {
 			if assign.Name == nil || assign.Value == nil || assign.Value.Value == nil {
@@ -99,6 +114,15 @@ func NewFile(path string, parsed systemd.Parser) *File {
 	}
 
 	return file
+}
+
+func (f *File) HasSection(section string) bool {
+	for _, s := range f.Sections {
+		if s.Name == section {
+			return true
+		}
+	}
+	return false
 }
 
 // All returns with the effective properties of this file only.

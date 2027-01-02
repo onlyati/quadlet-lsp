@@ -33,7 +33,7 @@ type Context struct {
 	File      *workspace.File      // The file that is checked, it can be a drop-in
 	Unit      *workspace.Unit      // The Quadlet that the file belongs to, merged with its drop-ins
 	Workspace *workspace.Workspace // All other Quadlets
-	Section   string               // Section that belongs to the Quadlet type, for example: Container
+	Section   string               // Expected main section, based on the file name, for example: Container
 	Podman    utils.PodmanVersion
 	Commander utils.Commander
 
@@ -66,13 +66,19 @@ func (c *Context) ErrorAt(p workspace.Property, at protocol.Range, format string
 	c.report(p.Path, at, protocol.DiagnosticSeverityError, format, args...)
 }
 
+// ErrorOnQuadlet reports an error at the beginning of the Quadlet file. Use this
+// when something is missing, so there is no property to report on.
+func (c *Context) ErrorOnQuadlet(format string, args ...any) {
+	c.report(c.Unit.Files[0].Path, protocol.Range{}, protocol.DiagnosticSeverityError, format, args...)
+}
+
 func (c *Context) report(path string, at protocol.Range, severity protocol.DiagnosticSeverity, format string, args ...any) {
 	c.findings = append(c.findings, finding{
 		path: path,
 		diagnostic: protocol.Diagnostic{
 			Range:    at,
 			Severity: &severity,
-			Source:   utils.ReturnAsStringPtr("quadlet-lsp." + c.ruleID),
+			Source:   new("quadlet-lsp." + c.ruleID),
 			Message:  fmt.Sprintf(format, args...),
 		},
 	})

@@ -24,6 +24,11 @@ type Unit struct {
 	Files   []*File // The Quadlet and its drop-ins in the order as they are applied
 }
 
+// HasSection tells if the Quadlet or any of its drop-ins has the section.
+func (u *Unit) HasSection(section string) bool {
+	return slices.ContainsFunc(u.Files, func(f *File) bool { return f.HasSection(section) })
+}
+
 // All returns with the properties that are effective after the drop-ins are
 // merged. Use this if the property can be specified more than once. Like in
 // Podman, an empty value drops the previous ones.

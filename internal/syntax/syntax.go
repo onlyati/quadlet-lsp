@@ -30,6 +30,7 @@ type SyntaxChecker struct {
 
 // rules are the syntax rules that use the parsed content.
 var rules = []Rule{
+	qsr001,
 	qsr004,
 	qsr011,
 	qsr013,
@@ -48,7 +49,6 @@ func NewSyntaxChecker(documentText, uri string) SyntaxChecker {
 		documentText: documentText,
 		uri:          uri,
 		checks: []rule{
-			{"qsr001", qsr001},
 			{"qsr002", qsr002},
 			{"qsr003", qsr003},
 			{"qsr005", qsr005},
