@@ -36,6 +36,7 @@ var rules = []Rule{
 	qsr013,
 	qsr018,
 	qsr025,
+	qsr026,
 }
 
 // rule is the old style rule. It remains only until all of them are moved to the
@@ -69,7 +70,6 @@ func NewSyntaxChecker(documentText, uri string) SyntaxChecker {
 			{"qsr022", qsr022},
 			{"qsr023", qsr023},
 			{"qsr024", qsr024},
-			{"qsr026", qsr026},
 			{"qsr027", qsr027},
 		},
 		commander: utils.CommandExecutor{},
