@@ -3,54 +3,74 @@ package syntax
 import (
 	"testing"
 
-	"github.com/onlyati/quadlet-lsp/internal/utils"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestQSR019_Valid(t *testing.T) {
-	tmpDir := t.TempDir()
-
-	cases := []SyntaxChecker{
-		NewSyntaxChecker(
-			"[Container]\nPod=test.pod",
-			"test1.container",
-		),
+	content := files{
+		"test1.container": "[Container]\nPod=test.pod",
 	}
 
-	for _, s := range cases {
-		s.config = &utils.QuadletConfig{
-			WorkspaceRoot: tmpDir,
-			Project: utils.ProjectProperty{
-				DirLevel: utils.AsPtr(2),
-			},
-		}
-		diags := qsr019(s)
-		require.Len(t, diags, 0)
-	}
+	diags := runRule(t, qsr019, content, "test1.container", nil)
+	require.Len(t, diags, 0)
 }
 
 func TestQSR019_Invalid(t *testing.T) {
-	tmpDir := t.TempDir()
-
-	cases := []SyntaxChecker{
-		NewSyntaxChecker(
-			"[Container]\nPod=test.pod\nNetwork=my.network",
-			"test1.container",
-		),
-	}
-
-	for _, s := range cases {
-		s.config = &utils.QuadletConfig{
-			WorkspaceRoot: tmpDir,
-			Project: utils.ProjectProperty{
-				DirLevel: utils.AsPtr(2),
+	cases := []struct {
+		name    string
+		content files
+		checked string
+		pod     string
+	}{
+		{
+			name: "same file",
+			content: files{
+				"test1.container": "[Container]\nPod=test.pod\nNetwork=my.network",
 			},
-		}
-		diags := qsr019(s)
-		require.Len(t, diags, 1)
-		require.NotNil(t, diags[0].Source)
-		assert.Equal(t, "quadlet-lsp.qsr019", *diags[0].Source)
-		assert.Equal(t, "Container cannot have Network because belongs to a pod: test.pod", diags[0].Message)
+			checked: "test1.container",
+			pod:     "test.pod",
+		},
+		{
+			name: "pod is in drop-in",
+			content: files{
+				"test1.container":               "[Container]\nNetwork=my.network",
+				"test1.container.d/10-pod.conf": "[Container]\nPod=foo.pod",
+			},
+			checked: "test1.container",
+			pod:     "foo.pod",
+		},
+		{
+			name: "pod is in less specific drop-in",
+			content: files{
+				"foo-bar-baz.container":                   "[Container]\nNetwork=foo.network\nImage=foo.image",
+				"foo-bar-baz.container.d/10-network.conf": "[Container]\nPublishPort=8080:8080",
+				"foo-bar-.container.d/10-pod.conf":        "[Container]\nPod=foo.pod",
+			},
+			checked: "foo-bar-baz.container",
+			pod:     "foo.pod",
+		},
 	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			diags := runRule(t, qsr019, c.content, c.checked, nil)
+			require.Equal(t, []string{
+				"Container cannot have Network because belongs to a pod: " + c.pod,
+			}, messages(diags))
+		})
+	}
+}
+
+func TestQSR019_PortInDropin(t *testing.T) {
+	content := files{
+		"foo.container":           "[Container]\nPod=foo.pod",
+		"foo.container.d/10.conf": "[Container]\n\n\nNetwork=foo.network",
+	}
+
+	assert.Empty(t, runRule(t, qsr019, content, "foo.container", nil))
+
+	diags := runRule(t, qsr019, content, "foo.container.d/10.conf", nil)
+	require.Len(t, diags, 1)
+	assert.Equal(t, uint32(3), diags[0].Range.Start.Line)
 }

@@ -35,6 +35,7 @@ var rules = []Rule{
 	qsr011,
 	qsr013,
 	qsr018,
+	qsr019,
 	qsr025,
 	qsr026,
 }
@@ -64,7 +65,6 @@ func NewSyntaxChecker(documentText, uri string) SyntaxChecker {
 			{"qsr015", qsr015},
 			{"qsr016", qsr016},
 			{"qsr017", qsr017},
-			{"qsr019", qsr019},
 			{"qsr020", qsr020},
 			{"qsr021", qsr021},
 			{"qsr022", qsr022},

@@ -9,7 +9,7 @@ Steps: rewrite as `var qsr0xx = Rule{...}`, move its line in `syntax.go` from
 
 - [x] qsr004, qsr011, qsr013, qsr018
 - [ ] Check that another file exists (like qsr013): qsr006, qsr014, qsr017
-- [ ] Compare properties in the unit (like qsr018): qsr019
+- [x] Compare properties in the unit (like qsr018): qsr019
 - [ ] Check values (like qsr004): qsr005, qsr007, qsr008, qsr009, qsr010,
       qsr012, qsr015, qsr016, qsr020, qsr021, qsr022, qsr023, qsr024, qsr027
 - [ ] Need an addition in the core first:
