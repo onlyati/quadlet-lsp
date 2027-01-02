@@ -1,8 +1,10 @@
 package lsp
 
 import (
+	"errors"
 	"strings"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/format"
 	"github.com/onlyati/quadlet-lsp/internal/syntax"
 	"github.com/tliron/glsp"
@@ -11,7 +13,7 @@ import (
 
 func Format(context *glsp.Context, params *protocol.DocumentFormattingParams) ([]protocol.TextEdit, error) {
 	uri := string(params.TextDocument.URI)
-	text := documents.Read(uri)
+	text := docs.Read(uri)
 	textLines := strings.Split(text, "\n")
 
 	// Only make formatting if no syntax error in the file
@@ -21,7 +23,14 @@ func Format(context *glsp.Context, params *protocol.DocumentFormattingParams) ([
 		return nil, nil
 	}
 
-	newText := format.FormatDocument(text)
+	p := docs.ReadParser(uri)
+	if len(p.Errors) > 0 {
+		return nil, errors.New("does not format until error present in file")
+	}
+
+	// Formatting reorders the parsed content, but the stored one is used by others
+	p = systemd.NewParserFromMemory(uri, text)
+	newText := format.FormatDocument(p.File)
 
 	return []protocol.TextEdit{
 		{

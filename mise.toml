@@ -15,6 +15,6 @@ description = "Check linting"
 run = "golangci-lint run --max-same-issues 0 --max-issues-per-linter  0 ./..."
 
 [tools]
-go = "1.25.5"
-golangci-lint = "2.11.3"
+go = "1.27.5"
+golangci-lint = "2.16.0"
 goreleaser = "2.13.3"

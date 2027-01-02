@@ -36,6 +36,11 @@ func handleSystemSpecifier(info HoverInformation) *protocol.Hover {
 		}
 	}
 
+	if info.CharacterPosition+2 > uint32(len(info.Line)) {
+		// The '%' is the last character in the line
+		return nil
+	}
+
 	specifier := info.Line[info.CharacterPosition : info.CharacterPosition+2]
 	specifierData, found := data.SystemdSpecifierSet[specifier]
 

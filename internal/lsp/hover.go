@@ -3,6 +3,7 @@ package lsp
 import (
 	"strings"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/hover"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -14,14 +15,22 @@ import (
 // markdown response back.
 func textHover(context *glsp.Context, params *protocol.HoverParams) (*protocol.Hover, error) {
 	uri := string(params.TextDocument.URI)
-	text := documents.Read(uri)
-	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
-	editorLine := params.Position.Line
-	cursorPos := params.Position.Character
+	quadlet := docs.ReadQuadlet(uri)
+	tokenInfo := quadlet.FindToken(
+		systemd.NodePosition{
+			LineNumber: params.Position.Line,
+			Position:   params.Position.Character,
+		},
+	)
 
-	section := findSection(lines, editorLine)
-	if section == "" {
+	if len(tokenInfo.ParentNodes) == 0 {
 		return nil, nil
+	}
+
+	line := ""
+	lines := strings.Split(strings.ReplaceAll(docs.Read(uri), "\r\n", "\n"), "\n")
+	if int(params.Position.Line) < len(lines) {
+		line = lines[params.Position.Line]
 	}
 
 	config.Mu.RLock()
@@ -30,12 +39,10 @@ func textHover(context *glsp.Context, params *protocol.HoverParams) (*protocol.H
 	config.Mu.RUnlock()
 
 	return hover.HoverFunction(hover.HoverInformation{
-		Line:              lines[editorLine],
-		CharacterPosition: cursorPos,
-		Section:           section,
-		URI:               uri,
-		LineNumber:        editorLine,
 		RootDir:           rootDir,
 		Level:             *level,
+		TokenInfo:         tokenInfo,
+		Line:              line,
+		CharacterPosition: params.Position.Character,
 	}), nil
 }

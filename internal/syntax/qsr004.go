@@ -4,8 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/onlyati/quadlet-lsp/internal/utils"
-	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/onlyati/quadlet-lsp/internal/workspace"
 )
 
 var qsr004FullyQualifiedImage = regexp.MustCompile(
@@ -13,45 +12,22 @@ var qsr004FullyQualifiedImage = regexp.MustCompile(
 )
 
 // Check if image name is fully qualified.
-func qsr004(s SyntaxChecker) []protocol.Diagnostic {
-	var diags []protocol.Diagnostic
-
-	allowedFiles := []string{"container", "image", "volume", "artifact"}
-
-	if c := canFileBeApplied(s.uri, allowedFiles); c != "" {
-		diags = utils.ScanQadlet(
-			s.documentText,
-			utils.PodmanVersion{}, // Does not matter just placeholder here
-			map[utils.ScanProperty]struct{}{
-				{Section: c, Property: "Image"}:    {},
-				{Section: c, Property: "Artifact"}: {},
-			},
-			qsr004Action,
-			nil,
-		)
-	}
-
-	return diags
-}
-
-func qsr004Action(q utils.QuadletLine, _ utils.PodmanVersion, _ any) []protocol.Diagnostic {
-	isItImage := strings.HasSuffix(q.Value, ".image")
-	isItBuild := strings.HasSuffix(q.Value, ".build")
-	if isItBuild || isItImage {
-		return nil
-	}
-	if qsr004FullyQualifiedImage.MatchString(q.Value) {
-		return nil
-	}
-	return []protocol.Diagnostic{
-		{
-			Range: protocol.Range{
-				Start: protocol.Position{Line: q.LineNumber, Character: 0},
-				End:   protocol.Position{Line: q.LineNumber, Character: q.Length},
-			},
-			Severity: &warnDiag,
-			Source:   utils.ReturnAsStringPtr("quadlet-lsp.qsr004"),
-			Message:  "Image name is not fully qualified",
-		},
-	}
+var qsr004 = Rule{
+	ID: "qsr004",
+	Files: []string{
+		workspace.QuadletTypeContainer,
+		workspace.QuadletTypeImage,
+		workspace.QuadletTypeVolume,
+		workspace.QuadletTypeArtifact,
+	},
+	Check: func(c *Context) {
+		for _, p := range c.File.All(c.Section, "Image", "Artifact") {
+			if strings.HasSuffix(p.Value, ".image") || strings.HasSuffix(p.Value, ".build") {
+				continue
+			}
+			if !qsr004FullyQualifiedImage.MatchString(p.Value) {
+				c.Warn(p, "Image name is not fully qualified")
+			}
+		}
+	},
 }

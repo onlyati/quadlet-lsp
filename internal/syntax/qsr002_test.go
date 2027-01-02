@@ -8,8 +8,10 @@ import (
 )
 
 func TestQSR002_UnfinishedLine(t *testing.T) {
-	s := NewSyntaxChecker("Name=\nExec=run.sh", "test.container")
-	diags := qsr002(s)
+	content := files{
+		"foo.container": "[Container]\nName=\nExec=run.sh",
+	}
+	diags := runRule(t, qsr002, content, "foo.container", nil)
 
 	require.Len(t, diags, 1)
 	assert.Equal(t, "Line is unfinished", diags[0].Message)
@@ -20,13 +22,17 @@ func TestQSR002_UnfinishedLine(t *testing.T) {
 }
 
 func TestQSR002_CompleteLinesOnly(t *testing.T) {
-	s := NewSyntaxChecker("Name=web\nExec=run.sh", "test.container")
-	diags := qsr002(s)
+	content := files{
+		"foo.container": "[Container]\nName=web\nExec=run.sh",
+	}
+	diags := runRule(t, qsr002, content, "foo.container", nil)
 	require.Len(t, diags, 0)
 }
 
-func TestQSR002_EqualInValue(t *testing.T) {
-	s := NewSyntaxChecker("Env=FOO=bar", "test.container")
-	diags := qsr002(s)
+func TestQSR002_Environment(t *testing.T) {
+	content := files{
+		"foo.container": "[Container]\nEnvironment=FOO=bar\nEnvironment=",
+	}
+	diags := runRule(t, qsr002, content, "foo.container", nil)
 	require.Len(t, diags, 0)
 }

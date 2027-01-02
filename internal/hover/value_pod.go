@@ -4,6 +4,7 @@ import (
 	"os"
 	"strings"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/utils"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
@@ -11,7 +12,11 @@ import (
 // handleValuePod is looking for the the pod file and display its content on
 // hover output.
 func handleValuePod(info HoverInformation) *protocol.Hover {
-	pod := info.value
+	value, ok := info.TokenInfo.CurrentNode.(*systemd.ValueNode)
+	if !ok {
+		return nil
+	}
+	pod := *value.Value
 	if strings.Contains(pod, "@") {
 		pod = utils.ConvertTemplateNameToFile(pod)
 	}

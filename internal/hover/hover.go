@@ -6,58 +6,64 @@ package hover
 import (
 	"strings"
 
+	"code.thinkaboutit.tech/pandora/systemd-file.gopack/encoding/systemd"
 	"github.com/onlyati/quadlet-lsp/internal/data"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 type HoverInformation struct {
-	Line              string
-	URI               string
-	Section           string
-	LineNumber        protocol.UInteger
-	CharacterPosition protocol.UInteger
 	RootDir           string
+	TokenInfo         systemd.FindTokenOutput
 	Level             int
-	property          string
-	value             string
+	Line              string            // The line where the cursor is
+	CharacterPosition protocol.UInteger // Cursor position within the line
 }
 
 func HoverFunction(info HoverInformation) *protocol.Hover {
-	if info.CharacterPosition < uint32(0) || info.CharacterPosition >= uint32(len(info.Line)) {
-		return nil
-	}
-
-	splitLine := strings.SplitN(info.Line, "=", 2)
-	if len(splitLine) < 2 {
-		return nil
-	}
-
-	info.property = splitLine[0]
-	info.value = splitLine[1]
-
-	// Verify where the cursor is
-	separatorPosition := strings.Index(info.Line, "=")
-	if info.CharacterPosition < protocol.UInteger(separatorPosition) {
+	switch info.TokenInfo.CurrentNode.(type) {
+	case *systemd.AssignNode:
 		return handlePropertyHover(info)
-	} else {
+	case *systemd.ValueNode:
 		// Check if cursor on systemd specifier
-		hoverValue := handleSystemSpecifier(info)
-		if hoverValue != nil {
+		if hoverValue := handleSystemSpecifier(info); hoverValue != nil {
 			return hoverValue
 		}
-
-		// Handle value specific hovers
 		return handleValueHover(info)
 	}
+	return nil
 }
 
 func handlePropertyHover(info HoverInformation) *protocol.Hover {
-	for _, item := range data.PropertiesMap[info.Section] {
-		if info.property == item.Label {
+	if len(info.TokenInfo.ParentNodes) == 0 {
+		return nil
+	}
+	section, ok := info.TokenInfo.ParentNodes[0].(*systemd.SectionNode)
+	if !ok {
+		return nil
+	}
+	keyword, ok := info.TokenInfo.CurrentNode.(*systemd.AssignNode)
+	if !ok {
+		return nil
+	}
+
+	sectionValue := strings.TrimPrefix(*section.Text, "[")
+	sectionValue = strings.TrimSuffix(sectionValue, "]")
+	for _, item := range data.PropertiesMap[sectionValue] {
+		if *keyword.Name == item.Label {
 			return &protocol.Hover{
 				Contents: protocol.MarkupContent{
 					Kind:  protocol.MarkupKindMarkdown,
 					Value: "**" + item.Label + "**\n\n" + strings.Join(item.Hover, "\n"),
+				},
+				Range: &protocol.Range{
+					Start: protocol.Position{
+						Line:      keyword.StartPos.LineNumber,
+						Character: keyword.StartPos.Position,
+					},
+					End: protocol.Position{
+						Line:      keyword.EndPos.LineNumber,
+						Character: keyword.EndPos.Position,
+					},
 				},
 			}
 		}
@@ -74,8 +80,12 @@ func handleValueHover(info HoverInformation) *protocol.Hover {
 		"Pod":     handleValuePod,
 		"Network": handleValueNetwork,
 	}
+	keyword, ok := info.TokenInfo.ParentNodes[0].(*systemd.AssignNode)
+	if !ok {
+		return nil
+	}
 
-	fn, found := handlerMap[info.property]
+	fn, found := handlerMap[*keyword.Name]
 	if found {
 		return fn(info)
 	}

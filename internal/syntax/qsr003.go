@@ -1,88 +1,61 @@
 package syntax
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/onlyati/quadlet-lsp/internal/data"
-	"github.com/onlyati/quadlet-lsp/internal/utils"
-	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/onlyati/quadlet-lsp/internal/workspace"
 )
 
 // Checking for invalid properties
-func qsr003(s SyntaxChecker) []protocol.Diagnostic {
-	diags := []protocol.Diagnostic{}
+var qsr003 = Rule{
+	ID:    "qsr003",
+	Files: workspace.Types,
+	Check: func(c *Context) {
+		for _, s := range c.File.Sections {
+			if s.Name == "Service" {
+				// The [Service] section is not yet implemented
+				continue
+			}
+			if strings.HasPrefix(s.Name, "X-") {
+				continue
+			}
 
-	s.config.Mu.RLock()
-	podmanVersion := s.config.Podman
-	s.config.Mu.RUnlock()
-
-	allowedFiles := []string{"image", "container", "volume", "network", "kube", "pod", "build", "artifact"}
-	if c := canFileBeApplied(s.uri, allowedFiles); c != "" {
-		diags = utils.ScanQadlet(
-			s.documentText,
-			podmanVersion,
-			map[utils.ScanProperty]struct{}{
-				{Section: "*", Property: "*"}: {},
-			},
-			qsr003Action,
-			nil,
-		)
-	}
-
-	return diags
-}
-
-func qsr003Action(q utils.QuadletLine, p utils.PodmanVersion, _ any) []protocol.Diagnostic {
-	section := q.Section[1 : len(q.Section)-1]
-	if section == "Service" {
-		// The [Service] is not implemented
-		return nil
-	}
-
-	if strings.HasPrefix(section, "X-") || strings.HasPrefix(q.Property, "X-") {
-		return nil
-	}
-
-	properties, foundSection := data.PropertiesMap[section]
-
-	if !foundSection {
-		// In this case we are in the line of the section header
-		// Check that the section header exists
-		return []protocol.Diagnostic{
-			{
-				Range: protocol.Range{
-					Start: protocol.Position{Line: q.LineNumber, Character: 0},
-					End:   protocol.Position{Line: q.LineNumber, Character: q.Length},
-				},
-				Severity: &errDiag,
-				Message:  fmt.Sprintf("Invalid property is found: %s.%s", section, q.Property),
-				Source:   utils.ReturnAsStringPtr("quadlet-lsp.qsr003"),
-			},
+			_, found := data.PropertiesMap[s.Name]
+			if !found {
+				c.ErrorOnSection(s, "Invalid section is found: %s", s.Name)
+				continue
+			}
 		}
-	}
 
-	if q.Property == "" && q.Value == "" {
-		// This only happen if it is a header line
-		return nil
-	}
+		for _, p := range c.File.Properties {
+			if p.Section == "Service" {
+				// The [Service] section is not yet implemented
+				continue
+			}
 
-	// The section exists the property should be checked now
-	for _, prop := range properties {
-		if prop.Label == q.Property && p.GreaterOrEqual(prop.MinVersion) {
-			return nil
+			if strings.HasPrefix(p.Section, "X-") || strings.HasPrefix(p.Name, "X-") {
+				// The X- is ignored by systemd, can be used by other tools
+				continue
+			}
+
+			validProps, found := data.PropertiesMap[p.Section]
+			if !found {
+				c.Error(p, "Invalid property is found: %s.%s", p.Section, p.Name)
+				continue
+			}
+
+			found = false
+			for _, prop := range validProps {
+				if prop.Label == p.Name && c.Podman.GreaterOrEqual(prop.MinVersion) {
+					found = true
+					break
+				}
+			}
+			if !found {
+				c.Error(p, "Invalid property is found: %s.%s", p.Section, p.Name)
+			}
+
 		}
-	}
-
-	return []protocol.Diagnostic{
-		{
-			Range: protocol.Range{
-				Start: protocol.Position{Line: q.LineNumber, Character: 0},
-				End:   protocol.Position{Line: q.LineNumber, Character: q.Length},
-			},
-			Severity: &errDiag,
-			Message:  fmt.Sprintf("Invalid property is found: %s.%s", section, q.Property),
-			Source:   utils.ReturnAsStringPtr("quadlet-lsp.qsr003"),
-		},
-	}
+	},
 }

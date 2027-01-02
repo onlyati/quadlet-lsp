@@ -12,7 +12,7 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-func startFileWatcher(ctx *glsp.Context, path string, cfg *utils.QuadletConfig, docs *utils.Documents) {
+func startFileWatcher(ctx *glsp.Context, path string, cfg *utils.QuadletConfig) {
 	watcher, err := fsnotify.NewWatcher()
 	if err != nil {
 		log.Println("failed to create watcher:", err)
@@ -74,7 +74,11 @@ func startFileWatcher(ctx *glsp.Context, path string, cfg *utils.QuadletConfig, 
 						}
 
 						if needSyntaxCheck {
-							CheckAllOpenFileForSyntax(ctx, docs)
+							ctx.Notify(protocol.ServerWindowShowMessage, protocol.ShowMessageParams{
+								Type:    protocol.MessageTypeInfo,
+								Message: "Check syntax of all open files",
+							})
+							checkAllOpenFiles(ctx)
 						}
 
 					}

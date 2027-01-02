@@ -22,7 +22,7 @@ func TestSection_Valid(t *testing.T) {
 		"Quadlet",
 	}
 
-	diags := listSections(Completion{})
+	diags := listSections()
 	result := []string{}
 
 	for _, diag := range diags {

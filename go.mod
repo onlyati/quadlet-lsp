@@ -1,8 +1,9 @@
 module github.com/onlyati/quadlet-lsp
 
-go 1.25.5
+go 1.26.0
 
 require (
+	code.thinkaboutit.tech/pandora/systemd-file.gopack v0.1.5
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/gomarkdown/markdown v0.0.0-20260614204949-e08cff860f76
 	github.com/stretchr/testify v1.12.1

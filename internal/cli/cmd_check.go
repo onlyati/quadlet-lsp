@@ -6,11 +6,11 @@ import (
 	"io"
 	"log"
 	"os"
-	"path"
+	"path/filepath"
 
 	"github.com/onlyati/quadlet-lsp/internal/syntax"
 	"github.com/onlyati/quadlet-lsp/internal/utils"
-	"github.com/onlyati/quadlet-lsp/pkg/parser"
+	"github.com/onlyati/quadlet-lsp/internal/workspace"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
@@ -34,15 +34,17 @@ func runCheckCLI(args []string, commander utils.Commander) ([]string, error) {
 		return nil, err
 	}
 
-	workEntity := cwd
-	if len(args) == 1 {
-		workEntity = args[0]
-	}
-	if workEntity == "." {
-		workEntity = cwd
+	// If directory is specified, then that is the workspace
+	root := checkCfg.WorkspaceRoot
+	if len(args) == 1 && args[0] != "." {
+		root, err = filepath.Abs(args[0])
+		if err != nil {
+			return nil, err
+		}
+		checkCfg.WorkspaceRoot = root
 	}
 
-	stat, err := os.Stat(workEntity)
+	stat, err := os.Stat(root)
 	if err != nil {
 		return nil, err
 	}
@@ -51,28 +53,18 @@ func runCheckCLI(args []string, commander utils.Commander) ([]string, error) {
 		return nil, errors.New("parameter must be a directory")
 	}
 
-	quadletDir, err := parser.ParseQuadletDir(workEntity, *checkCfg.Project.DirLevel)
-	if err != nil {
-		return nil, err
-	}
+	quadlets := workspace.NewLoader().Load(root, *checkCfg.Project.DirLevel, nil)
 
+	files := quadlets.Files()
 	diags := map[string][]protocol.Diagnostic{}
-	for _, q := range quadletDir.Quadlets {
-		s := syntax.NewSyntaxChecker(
-			q.SourceFile,
-			path.Join(workEntity, q.Name),
-		)
-		tmpDiags := s.RunAll(checkCfg)
-		diags[q.Name] = tmpDiags
-
-		for _, d := range q.Dropins {
-			s := syntax.NewSyntaxChecker(
-				d.SourceFile,
-				path.Join(workEntity, d.Directory, d.FileName),
-			)
-			tmpDiags := s.RunAll(checkCfg)
-			diags[path.Join(d.Directory, d.FileName)] = tmpDiags
+	for _, file := range files {
+		content, err := os.ReadFile(file)
+		if err != nil {
+			return nil, err
 		}
+		diags[file] = syntax.NewSyntaxChecker(string(content), file).
+			WithWorkspace(quadlets).
+			RunAll(checkCfg)
 	}
 
 	output := []string{}
@@ -86,14 +78,18 @@ func runCheckCLI(args []string, commander utils.Commander) ([]string, error) {
 	output = append(output, line)
 
 	found := false
-	for f, fDiags := range diags {
-		for _, diag := range fDiags {
+	for _, file := range files {
+		name, err := filepath.Rel(root, file)
+		if err != nil {
+			name = file
+		}
+		for _, diag := range diags[file] {
 			if *diag.Severity != protocol.DiagnosticSeverityInformation {
 				found = true
 			}
 			line := fmt.Sprintf(
 				"%-40s, %-18s, %02d.%03d-%02d.%03d, %s",
-				f,
+				name,
 				*diag.Source,
 				diag.Range.Start.Line, diag.Range.Start.Character,
 				diag.Range.End.Line, diag.Range.End.Character,
